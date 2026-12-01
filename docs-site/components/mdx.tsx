@@ -1,6 +1,15 @@
 import type { MDXComponents } from 'mdx/types';
 import type { ComponentProps } from 'react';
-import * as Python from 'fumadocs-python/components';
+import {
+  PyAttribute,
+  PyAttributes,
+  PyFunction,
+  PyFunctionReturn,
+  PyParameter,
+  PySourceCode,
+  Tab,
+  Tabs,
+} from 'fumadocs-python/components';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { normalizeDocsHref } from '@/lib/docs-href.mjs';
 import { source } from '@/lib/source';
@@ -10,7 +19,14 @@ type DocsPage = (typeof source)['$inferPage'];
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
-    ...Python,
+    PyAttribute,
+    PyAttributes,
+    PyFunction,
+    PyFunctionReturn,
+    PyParameter,
+    PySourceCode,
+    Tab,
+    Tabs,
     ...components,
   } satisfies MDXComponents;
 }

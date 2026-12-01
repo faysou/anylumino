@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.2
+
+- Update the bundled Astryx, Lumino, CodeMirror, KaTeX, and Mermaid dependencies.
+- Refresh the JupyterLab test environment and documentation site dependencies.
+
 ## 0.9.1
 
 This release ships the same package as 0.9.0 with a CI fix.

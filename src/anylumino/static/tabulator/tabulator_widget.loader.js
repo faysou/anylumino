@@ -1,4 +1,4 @@
-const key = Symbol.for("anylumino:tabulator_widget.bundle.js:b3ebc487678bbfe0");
+const key = Symbol.for("anylumino:tabulator_widget.bundle.js:bf6effe91f63d497");
 
 function load(model) {
   globalThis[key] ??= new Promise((resolve, reject) => {

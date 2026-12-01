@@ -1,4 +1,4 @@
-const key = Symbol.for("anylumino:astryx_widget.bundle.js:1a36d24db4df44a0");
+const key = Symbol.for("anylumino:astryx_widget.bundle.js:f4142e60b2de10a3");
 
 function load(model) {
   globalThis[key] ??= new Promise((resolve, reject) => {

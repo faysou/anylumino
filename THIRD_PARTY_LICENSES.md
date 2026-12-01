@@ -10,31 +10,31 @@ frontend dependency change.
 
 | Package | Version | License |
 | ------- | ------- | ------- |
-| @astryxdesign/core | 0.7.12 | MIT |
-| @astryxdesign/richtext | 0.7.12 | MIT |
-| @astryxdesign/theme-butter | 0.7.12 | MIT |
-| @astryxdesign/theme-chocolate | 0.7.12 | MIT |
-| @astryxdesign/theme-gothic | 0.7.12 | MIT |
-| @astryxdesign/theme-matcha | 0.7.12 | MIT |
-| @astryxdesign/theme-neutral | 0.7.12 | MIT |
-| @astryxdesign/theme-stone | 0.7.12 | MIT |
-| @astryxdesign/theme-y2k | 0.7.12 | MIT |
+| @astryxdesign/core | 0.7.17 | MIT |
+| @astryxdesign/richtext | 0.7.17 | MIT |
+| @astryxdesign/theme-butter | 0.7.17 | MIT |
+| @astryxdesign/theme-chocolate | 0.7.17 | MIT |
+| @astryxdesign/theme-gothic | 0.7.17 | MIT |
+| @astryxdesign/theme-matcha | 0.7.17 | MIT |
+| @astryxdesign/theme-neutral | 0.7.17 | MIT |
+| @astryxdesign/theme-stone | 0.7.17 | MIT |
+| @astryxdesign/theme-y2k | 0.7.17 | MIT |
 | @braintree/sanitize-url | 7.1.2 | MIT |
 | @chevrotain/cst-dts-gen | 13.2.0 | Apache-2.0 |
 | @chevrotain/gast | 13.2.0 | Apache-2.0 |
 | @chevrotain/regexp-to-ast | 13.2.0 | Apache-2.0 |
 | @chevrotain/utils | 13.2.0 | Apache-2.0 |
 | @codemirror/autocomplete | 6.20.4 | MIT |
-| @codemirror/commands | 6.11.1 | MIT |
+| @codemirror/commands | 6.11.2 | MIT |
 | @codemirror/lang-css | 6.3.1 | MIT |
 | @codemirror/lang-html | 6.4.12 | MIT |
 | @codemirror/lang-javascript | 6.2.5 | MIT |
-| @codemirror/lang-markdown | 6.5.2 | MIT |
+| @codemirror/lang-markdown | 6.5.3 | MIT |
 | @codemirror/lang-python | 6.2.1 | MIT |
 | @codemirror/language | 6.13.1 | MIT |
 | @codemirror/state | 6.7.6 | MIT |
 | @codemirror/streamparser | 6.0.0 | MIT |
-| @codemirror/view | 6.43.15 | MIT |
+| @codemirror/view | 6.44.2 | MIT |
 | @formatjs/fast-memoize | 3.1.7 | MIT |
 | @formatjs/icu-messageformat-parser | 3.5.17 | MIT |
 | @formatjs/icu-skeleton-parser | 2.1.11 | MIT |
@@ -77,14 +77,14 @@ frontend dependency change.
 | @lumino/properties | 2.0.5 | BSD-3-Clause |
 | @lumino/signaling | 2.1.6 | BSD-3-Clause |
 | @lumino/virtualdom | 2.0.5 | BSD-3-Clause |
-| @lumino/widgets | 2.10.0 | BSD-3-Clause |
+| @lumino/widgets | 2.11.0 | BSD-3-Clause |
 | @marijn/find-cluster-break | 1.0.4 | MIT |
 | @mermaid-js/parser | 2.0.1 | MIT |
 | @openuidev/lang-core | 1.0.1 | MIT |
 | @preact/signals-core | 1.14.4 | MIT |
 | @stylexjs/stylex | 0.19.1 | MIT |
 | @upsetjs/venn.js | 2.0.0 | MIT |
-| @uwdata/flechette | 2.8.0 | BSD-3-Clause |
+| @uwdata/flechette | 2.8.1 | BSD-3-Clause |
 | @uwdata/wk-geojson | 0.0.1 | BSD-3-Clause |
 | chevrotain | 13.2.0 | Apache-2.0 |
 | ci-info | 4.4.0 | MIT |
@@ -136,16 +136,17 @@ frontend dependency change.
 | es-toolkit | 1.53.2 | MIT |
 | internmap | 1.0.1 | ISC |
 | intl-messageformat | 11.2.14 | BSD-3-Clause |
-| katex | 0.18.11 | MIT |
+| katex | 0.19.1 | MIT |
+| katex | 0.18.10 | MIT |
 | khroma | 2.1.0 | See notice |
 | layout-base | 1.0.2 | MIT |
 | layout-base | 2.0.1 | MIT |
 | lexical | 0.52.0 | MIT |
 | lodash-es | 4.18.1 | MIT |
-| lucide-react | 1.61.0 | ISC |
+| lucide-react | 1.85.0 | ISC |
 | luxon | 3.7.2 | MIT |
 | marked | 16.4.2 | MIT |
-| mermaid | 12.3.0 | MIT |
+| mermaid | 12.4.0 | MIT |
 | react | 19.3.1 | MIT |
 | react-dom | 19.3.1 | MIT |
 | roughjs | 4.6.6 | MIT |
@@ -157,7 +158,7 @@ frontend dependency change.
 | w3c-keyname | 2.2.8 | MIT |
 | zod | 4.6.7 | MIT |
 
-## @astryxdesign/core 0.7.12
+## @astryxdesign/core 0.7.17
 
 Notice from `licenses/astryx.txt`:
 
@@ -185,7 +186,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @astryxdesign/richtext 0.7.12
+## @astryxdesign/richtext 0.7.17
 
 Notice from `LICENSE`:
 
@@ -213,37 +214,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @astryxdesign/theme-butter 0.7.12
+## @astryxdesign/theme-butter 0.7.17
 
-Notice from `LICENSE`:
-
-```text
-MIT License
-
-Copyright (c) 2026 Meta Platforms, Inc.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-## @astryxdesign/theme-chocolate 0.7.12
-
-Notice from `LICENSE`:
+Notice from `licenses/astryx.txt`:
 
 ```text
 MIT License
@@ -269,37 +242,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @astryxdesign/theme-gothic 0.7.12
+## @astryxdesign/theme-chocolate 0.7.17
 
-Notice from `LICENSE`:
-
-```text
-MIT License
-
-Copyright (c) 2026 Meta Platforms, Inc.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-## @astryxdesign/theme-matcha 0.7.12
-
-Notice from `LICENSE`:
+Notice from `licenses/astryx.txt`:
 
 ```text
 MIT License
@@ -325,37 +270,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @astryxdesign/theme-neutral 0.7.12
+## @astryxdesign/theme-gothic 0.7.17
 
-Notice from `LICENSE`:
-
-```text
-MIT License
-
-Copyright (c) 2026 Meta Platforms, Inc.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-## @astryxdesign/theme-stone 0.7.12
-
-Notice from `LICENSE`:
+Notice from `licenses/astryx.txt`:
 
 ```text
 MIT License
@@ -381,9 +298,93 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @astryxdesign/theme-y2k 0.7.12
+## @astryxdesign/theme-matcha 0.7.17
 
-Notice from `LICENSE`:
+Notice from `licenses/astryx.txt`:
+
+```text
+MIT License
+
+Copyright (c) 2026 Meta Platforms, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## @astryxdesign/theme-neutral 0.7.17
+
+Notice from `licenses/astryx.txt`:
+
+```text
+MIT License
+
+Copyright (c) 2026 Meta Platforms, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## @astryxdesign/theme-stone 0.7.17
+
+Notice from `licenses/astryx.txt`:
+
+```text
+MIT License
+
+Copyright (c) 2026 Meta Platforms, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## @astryxdesign/theme-y2k 0.7.17
+
+Notice from `licenses/astryx.txt`:
 
 ```text
 MIT License
@@ -1297,7 +1298,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @codemirror/commands 6.11.1
+## @codemirror/commands 6.11.2
 
 Notice from `LICENSE`:
 
@@ -1409,7 +1410,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @codemirror/lang-markdown 6.5.2
+## @codemirror/lang-markdown 6.5.3
 
 Notice from `LICENSE`:
 
@@ -1549,7 +1550,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## @codemirror/view 6.43.15
+## @codemirror/view 6.44.2
 
 Notice from `LICENSE`:
 
@@ -3137,7 +3138,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## @lumino/widgets 2.10.0
+## @lumino/widgets 2.11.0
 
 Notice from `licenses/lumino.txt`:
 
@@ -3369,7 +3370,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @uwdata/flechette 2.8.0
+## @uwdata/flechette 2.8.1
 
 Notice from `LICENSE`:
 
@@ -5760,7 +5761,35 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## katex 0.18.11
+## katex 0.19.1
+
+Notice from `LICENSE`:
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2013-2020 Khan Academy and other contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## katex 0.18.10
 
 Notice from `LICENSE`:
 
@@ -5954,7 +5983,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ```
 
-## lucide-react 1.61.0
+## lucide-react 1.85.0
 
 Notice from `LICENSE`:
 
@@ -6069,7 +6098,7 @@ Redistribution and use in source and binary forms, with or without modification,
 This software is provided by the copyright holders and contributors “as is” and any express or implied warranties, including, but not limited to, the implied warranties of merchantability and fitness for a particular purpose are disclaimed. In no event shall the copyright owner or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.
 ```
 
-## mermaid 12.3.0
+## mermaid 12.4.0
 
 Notice from `LICENSE`:
 

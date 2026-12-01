@@ -1,4 +1,4 @@
-const key = Symbol.for("anylumino:layout_panel.bundle.js:e469027983bb5ca6");
+const key = Symbol.for("anylumino:layout_panel.bundle.js:17128c912fac02d3");
 
 function load(model) {
   globalThis[key] ??= new Promise((resolve, reject) => {
