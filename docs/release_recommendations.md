@@ -42,9 +42,9 @@ Keep the Jupytext source examples free of saved outputs.
 
 ## Define supported environments
 
-`pyproject.toml` requires Python 3.14 and later, which matches the single CI
-lane. Adding an older interpreter back means adding its CI lane in the same
-change.
+`pyproject.toml` requires Python 3.14 and later. The single CI lane runs Python
+3.15, which `.python-version` selects, so CI does not test 3.14. Adding an older
+interpreter back means adding its CI lane in the same change.
 
 Document the supported notebook hosts and browsers. The visual checks cover
 JupyterLab in Chromium on macOS; they do not establish compatibility with Safari,
@@ -112,8 +112,8 @@ uv venv /tmp/anylumino-wheel
 uv pip install --python /tmp/anylumino-wheel/bin/python dist/*.whl
 ```
 
-The package requires Python 3.14 and later, as declared in `pyproject.toml`, and
-CI tests that single lane on Ubuntu.
+The package requires Python 3.14 and later, as declared in `pyproject.toml`. CI
+tests a single lane, Python 3.15 on Ubuntu.
 Browser validation currently covers Chromium-based JupyterLab; Safari, Firefox,
 VS Code notebooks, and static exports require separate checks before claiming
 support.
