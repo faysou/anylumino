@@ -311,11 +311,11 @@ data_section = ax.Grid(
 )
 
 
-avatar = ax.Avatar("Ada Lovelace", size="medium")
+avatar = ax.Avatar("Ada Lovelace", size="md")
 avatar_group = ax.AvatarGroup(
     ["Ada Lovelace", "Grace Hopper", "Katherine Johnson"],
     overflow_count=2,
-    size="small",
+    size="sm",
 )
 icon = ax.Icon("check", size="md", color="success")
 token = ax.Token("sim", color="blue")

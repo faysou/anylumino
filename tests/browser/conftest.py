@@ -179,7 +179,7 @@ def lab(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Lab]:
         "JUPYTERLAB_WORKSPACES_DIR": str(base / "workspaces"),
     }
     with (
-        jupyterlab(base / "lab.log", root=root, token="browsertests", args=("--LabApp.expose_app_in_browser=True",), env=env) as (url, token),
+        jupyterlab(base / "lab.log", root=root, token="browsertests", env=env) as (url, token),
         sync_playwright() as playwright,
     ):
         browser = playwright.chromium.launch()
