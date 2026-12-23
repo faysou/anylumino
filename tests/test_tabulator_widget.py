@@ -3,6 +3,7 @@ from datetime import date
 from datetime import datetime
 from datetime import time
 from pathlib import Path
+from threading import Thread
 
 import anywidget
 import pandas as pd
@@ -129,6 +130,31 @@ def test_data_returns_copies() -> None:
     widget.data[0]["symbol"] = "changed"
 
     assert widget.data[0]["symbol"] == "ESZ6"
+
+
+def test_snapshot_from_another_thread_matches_its_revision() -> None:
+    widget, _sent = table()
+    snapshots: list[tuple[int, list]] = []
+
+    def record(content: dict, buffers: object = None) -> None:
+        if content["type"] == SNAPSHOT:
+            snapshots.append((content["revision"], [row["last"] for row in content["rows"]]))
+
+    widget.send = record
+    request = Thread(target=frontend, args=(widget, {"type": SNAPSHOT}))
+    send_delta = widget._send_delta
+
+    def send_delta_during_a_request(*args: object, **kwargs: object) -> None:
+        request.start()
+        request.join(0.5)
+        send_delta(*args, **kwargs)
+
+    widget._send_delta = send_delta_during_a_request
+
+    widget.update_rows([{"id": 1, "last": 1.0}])
+    request.join(5)
+
+    assert snapshots == [(1, [1.0, *[row["last"] for row in widget.data[1:]]])]
 
 
 def test_snapshot_request_replies_with_rows_and_revision() -> None:

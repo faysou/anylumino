@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.10.0
+
+This release makes `ax.Table` send only the rows that change, so a table that
+updates often no longer sends every row each time.
+
+Added:
+
+- `ax.Table.update_rows` merges fields into rows by row id, and `add_rows`
+  appends rows, or prepends them with `top=True`.
+
+Changed:
+
+- `append_row`, `prepend_row`, `update_row`, and `remove_row` send only the
+  affected row. `set_rows`, and an `update_row` that changes the row id, still
+  send every row. A view that misses a change reloads every row once the kernel
+  is free.
+- `observe` on `props` no longer reports the row changes that send only the
+  affected rows.
+- Those row changes modify the `props["rows"]` list in place, so copy the list
+  to keep the rows as they are.
+- Assigning `props` with `rows` still replaces the rows. Assigning `props`
+  without `rows` now keeps them.
+- Saved and exported notebooks get every row at the end of a cell that changed
+  rows. Rows changed outside a cell reach the synced state within a second, or,
+  while a cell blocks the kernel's event loop, when that cell ends.
+
+Fixed:
+
+- In JupyterLab, widgets render while cells run, also with Run All, on a page
+  that is connected when the kernel creates the first widget that needs their
+  code, because that widget sends the code unasked. Before, such a page showed
+  nothing until the kernel was free, and a load error after 10 seconds. A page
+  that connects later, such as a reloaded one, still waits for the kernel.
+- The unasked code, 10 MB for Astryx widgets, also goes to a page that already
+  has it, such as after Restart and Run All.
+- A `Tabulator` view that renders while a background thread changes rows no
+  longer applies that change twice.
+
 ## 0.9.2
 
 - Update the bundled Astryx, Lumino, CodeMirror, KaTeX, and Mermaid dependencies.

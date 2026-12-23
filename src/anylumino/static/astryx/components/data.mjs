@@ -26,6 +26,7 @@ import { RichTextView, markdownToEditorStateJSON } from "@astryxdesign/richtext"
 import React from "react";
 import { removeModelListener } from "../../layout/composition.js";
 import { modelProps, sendModelAction } from "../astryx_bridge.mjs";
+import { TABLE_DELTA } from "../table_rows.mjs";
 import { iconNode } from "./items.mjs";
 import { asArray, rawProps, setNumberValue, textFor } from "./model.mjs";
 import { MARKDOWN_EXTENSIONS } from "./markdown.mjs";
@@ -132,8 +133,28 @@ function setTableSort(model, sort) {
   model.send({ type: "sort", sort_key: sortKey, sort_direction: sortDirection });
 }
 
+/**
+ * Renders the view again after each row change, which `followTableRows` has
+ * applied to the model's `props` by then.
+ */
+function useRowChanges(model) {
+  const [, setChanges] = React.useState(0);
+  React.useEffect(() => {
+    const onMessage = (content) => {
+      if (content?.type === TABLE_DELTA) {
+        setChanges((changes) => changes + 1);
+      }
+    };
+    model.on("msg:custom", onMessage);
+    // Rows may have changed between the render and this effect
+    setChanges((changes) => changes + 1);
+    return () => removeModelListener(model, "msg:custom", onMessage);
+  }, [model]);
+}
+
 function AstryxTableView({ model }) {
-  const props = modelProps(model);
+  useRowChanges(model);
+  const props = modelProps(model, ["rows", "revision"]);
   const originalProps = rawProps(model);
   const idKey = String(originalProps.idKey ?? "id");
   const data = asArray(originalProps.rows ?? originalProps.data);

@@ -289,7 +289,10 @@ orders.remove_row("O-1")
 
 Leave `selects=""` for no checkbox column, use `selects="single"` for one
 selected row, or use `selects="multiple"` for checkbox multi-selection.
-`set_rows(rows)` replaces the whole table with a new snapshot.
+
+Python holds the rows. `update_rows(rows)` and `add_rows(rows, top=False)` change
+several rows at once. They and the single-row methods send only the changed rows
+to the browser. `set_rows(rows)` replaces the whole table with a new snapshot.
 
 ## App frames and notifications
 

@@ -3,49 +3,78 @@ import { basename } from "node:path";
 
 // How long a widget waits for Python to answer its bundle request.
 export const BUNDLE_TIMEOUT_MS = 10_000;
+// How long a widget waits for the bundle Python sends unasked before it asks.
+export const BUNDLE_PUSH_WAIT_MS = 500;
 
 // anywidget imports a widget's `_esm` as its own module for every widget model,
 // so each widget would hold its own copy of the bundle and its libraries. The
-// widgets load a small loader instead: the first one on a page asks Python for
-// the bundle with an `anylumino-bundle` message (`SharedBundleWidget`) and
-// imports it once, and the module is kept on `globalThis` under a key that
-// changes with the bundle content, so every later widget reuses it. A request
-// that fails or gets no answer in time clears the key, so the next widget asks
-// again, and every widget waiting on it shows the failure.
-export function loaderSource(outfile, code, { timeoutMs = BUNDLE_TIMEOUT_MS } = {}) {
+// widgets load a small loader instead: a page imports the bundle once, from the
+// `anylumino-bundle` message that the first widget of a kernel sends unasked
+// (`SharedBundleWidget`), so it arrives while cells still run, or else from the
+// answer to the first widget's request. The module is kept on `globalThis` under
+// a key that changes with the bundle content, so every later widget reuses it. A
+// load that fails or gets no code in time clears the key, so the next widget
+// asks again, and every widget waiting on it shows the failure. A bundle that
+// exports `initialize` runs it once for every widget, after whichever load
+// succeeds, with the messages the widget received before it, or before the
+// load it started failed.
+export function loaderSource(outfile, code, { timeoutMs = BUNDLE_TIMEOUT_MS, pushWaitMs = BUNDLE_PUSH_WAIT_MS } = {}) {
   const hash = createHash("sha256").update(code).digest("hex").slice(0, 16);
   const key = JSON.stringify(`anylumino:${basename(outfile)}:${hash}`);
+  const waitingKey = JSON.stringify(`anylumino:${basename(outfile)}:${hash}:waiting`);
   return `const key = Symbol.for(${key});
+// Initializers of the widgets whose bundle has not loaded yet.
+const waiting = (globalThis[Symbol.for(${waitingKey})] ??= new Set());
 
-function load(model) {
-  globalThis[key] ??= new Promise((resolve, reject) => {
-    const stopListening = () => {
-      try {
-        model.off("msg:custom", onMessage);
-      } catch {
-        model.off("msg:custom", onMessage, null);
-      }
-    };
+function stopListening(model, callback) {
+  try {
+    model.off("msg:custom", callback);
+  } catch {
+    model.off("msg:custom", callback, null);
+  }
+}
+
+function sharedLoad(model) {
+  const shared = {};
+  shared.module = new Promise((resolve, reject) => {
+    const request = setTimeout(() => model.send({ type: "anylumino-bundle" }), ${pushWaitMs});
     const timer = setTimeout(() => {
-      stopListening();
+      clearTimeout(request);
+      shared.receive = null;
       reject(new Error("the kernel did not send the widget code within ${timeoutMs / 1000} s"));
     }, ${timeoutMs});
-    const onMessage = (content) => {
-      if (content?.type !== "anylumino-bundle") {
-        return;
-      }
+    shared.receive = (code) => {
+      clearTimeout(request);
       clearTimeout(timer);
-      stopListening();
-      const url = URL.createObjectURL(new Blob([content.code], { type: "text/javascript" }));
+      shared.receive = null;
+      const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
       import(url).then((module) => resolve(module.default), reject).finally(() => URL.revokeObjectURL(url));
     };
-    model.on("msg:custom", onMessage);
-    model.send({ type: "anylumino-bundle" });
   }).catch((error) => {
     delete globalThis[key];
     throw error;
   });
-  return globalThis[key];
+  // Registered first, so a model is initialized before any of its views renders.
+  shared.module.then(
+    (module) => waiting.forEach((initialize) => initialize(module)),
+    () => {},
+  );
+  return shared;
+}
+
+// Every widget listens until the module is there, as only one of them gets the
+// message that Python sends unasked.
+function load(model) {
+  const shared = (globalThis[key] ??= sharedLoad(model));
+  const onMessage = (content) => {
+    if (content?.type === "anylumino-bundle") {
+      shared.receive?.(content.code);
+    }
+  };
+  model.on("msg:custom", onMessage);
+  const stop = () => stopListening(model, onMessage);
+  shared.module.then(stop, stop);
+  return shared.module;
 }
 
 function showLoadError(el, error) {
@@ -56,10 +85,25 @@ function showLoadError(el, error) {
 }
 
 // anywidget fails a model whose initialize takes over two seconds, so initialize
-// only starts the request and render waits for the bundle.
+// only starts the load and render waits for the bundle.
 export default {
   initialize({ model }) {
-    load(model).catch(() => {});
+    const messages = [];
+    const keep = (content) => messages.push(content);
+    model.on("msg:custom", keep);
+    const initialize = (module) => {
+      if (waiting.delete(initialize)) {
+        stopListening(model, keep);
+        module.initialize?.({ model, messages });
+      }
+    };
+    waiting.add(initialize);
+    // The state the kernel sends holds what the kept messages changed, so a failed
+    // load drops them instead of letting them pile up.
+    load(model).then(initialize, () => {
+      stopListening(model, keep);
+      messages.length = 0;
+    });
   },
   async render(context) {
     let module;

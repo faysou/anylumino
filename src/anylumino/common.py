@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 import hashlib
+import sys
 from collections.abc import Iterable
 from collections.abc import Mapping
 from datetime import date
@@ -101,6 +102,8 @@ def static_asset(filename: str) -> Path | LazyStaticAsset:
 
 
 BUNDLE_REQUEST = "anylumino-bundle"
+# Bundles this kernel has sent to the page unasked.
+_sent_bundles: set[Path] = set()
 
 
 class SharedBundleWidget(anywidget.AnyWidget):
@@ -108,10 +111,12 @@ class SharedBundleWidget(anywidget.AnyWidget):
 
     anywidget syncs ``_esm`` to every widget model and imports each copy as its
     own module, so a large bundle would cost its full size in every widget. The
-    ``_esm`` of these widgets is a small loader built next to the bundle: the
-    first widget of a page requests the bundle with a ``anylumino-bundle``
-    message, and every later widget reuses the module it imported. Subclasses
-    set ``_esm`` to the loader and ``_bundle`` to the bundle it loads.
+    ``_esm`` of these widgets is a small loader built next to the bundle, and a
+    page imports the bundle once. The first widget of a kernel sends it unasked
+    in an ``anylumino-bundle`` message, so widgets render while cells still run;
+    a page that misses that message, such as a reloaded one, requests the bundle.
+    In marimo every page requests it.
+    Subclasses set ``_esm`` to the loader and ``_bundle`` to the bundle it loads.
     """
 
     _bundle: Path | LazyStaticAsset
@@ -121,14 +126,25 @@ class SharedBundleWidget(anywidget.AnyWidget):
             kwargs.setdefault("_anywidget_id", css_id(type(self)))
         super().__init__(*args, **kwargs)
         self.on_msg(self._send_bundle)
+        # A missing bundle is reported when a page asks for it. marimo drops a message that
+        # precedes its view, so it would get the unasked bundle twice.
+        if isinstance(self._bundle, Path) and self._bundle not in _sent_bundles and not _in_marimo_notebook():
+            _sent_bundles.add(self._bundle)
+            self._send_bundle_code()
 
     def _send_bundle(self, _widget: object, content: dict[str, Any], _buffers: object) -> None:
-        if content.get("type") != BUNDLE_REQUEST:
-            return
+        if content.get("type") == BUNDLE_REQUEST:
+            self._send_bundle_code()
 
+    def _send_bundle_code(self) -> None:
         bundle = self._bundle
         code = bundle.read_text(encoding="utf-8") if isinstance(bundle, Path) else str(bundle)
         self.send({"type": BUNDLE_REQUEST, "code": code})
+
+
+def _in_marimo_notebook() -> bool:
+    marimo = sys.modules.get("marimo")
+    return marimo is not None and marimo.running_in_notebook()
 
 
 @cache

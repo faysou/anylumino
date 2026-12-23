@@ -55,11 +55,25 @@ import screenshot from '../../../assets/components/astryx-data-Table.png';
 
 <Callout title="Notes" type="note">
   Row checkbox selection is optional. Leave `selects` empty for no checkbox column, use `"single"` or `"multiple"` to enable selection.
+
+  Python holds the rows, and `props["rows"]` is that list. `update_rows`,
+  `add_rows`, `append_row`, `prepend_row`, `remove_row`, and an
+  `update_row` that keeps the row id change the list in place, send only the
+  changed rows to the browser, and do not notify observers of `props`.
+  `set_rows`, or assigning `props` with `rows`, replaces every row.
+  Assigning `props` without `rows` keeps them.
+
+  The synced state, which saved and exported notebooks keep, gets every row
+  once at the end of a cell that changed rows. Rows changed outside a cell
+  reach it within a second, or, while a cell blocks the kernel's event loop,
+  when that cell ends.
 </Callout>
 
 ## Attributes
 
 <PyAttributes>
+  <PyAttribute name="props" value="t.Dict(default_value={}).tag(sync=True, to_json=_props_with_revision)" />
+
   <PyAttribute name="selected" value="t.List(t.Unicode(), default_value=[]).tag(sync=True)" />
 
   <PyAttribute name="selects" value="t.Unicode('').tag(sync=True)" />
@@ -124,11 +138,19 @@ import screenshot from '../../../assets/components/astryx-data-Table.png';
         row_list = list(rows)
         column_list = _table_columns(columns, row_list)
         self._row_key = row_key or "__row_id"
+        self._rows = _table_rows(row_list, column_list, self._row_key)
+        self._revision = 0
+        # Rows, their revision, and the messages that carry them change together,
+        # also when a background thread changes the table.
+        self._lock = RLock()
+        try:
+            self._loop = asyncio.get_running_loop()
+        except RuntimeError:
+            self._loop = None
         super().__init__(
             "Table",
             props=_named_props(
                 props,
-                rows=_table_rows(row_list, column_list, self._row_key),
                 columns=column_list,
                 idKey=self._row_key,
                 density=density,
@@ -250,9 +272,9 @@ import screenshot from '../../../assets/components/astryx-data-Table.png';
         normalized = _table_rows(row_list, column_list, next_row_key)
         self._row_key = next_row_key
         self._set_table_props(
-            rows=normalized,
             columns=column_list,
             idKey=self._row_key,
+            rows=normalized,
         )
         self._drop_missing_selection()
     ```
@@ -269,6 +291,81 @@ import screenshot from '../../../assets/components/astryx-data-Table.png';
   <PyFunctionReturn type="None" />
 </PyFunction>
 
+<PyFunction name="update_rows" type="(rows) -> None">
+  Update existing rows by row id, merging the given fields.
+
+  <PySourceCode>
+    ```python
+    def update_rows(self, rows: Iterable[Mapping[str, Any]]) -> None:
+        """Update existing rows by row id, merging the given fields.
+
+        Raises
+        ------
+        ValueError
+            If a row lacks the row key.
+        KeyError
+            If no row has a given row id. Nothing changes in either case.
+        """
+        updates = []
+        for row in rows:
+            if self.row_key not in row:
+                raise ValueError(f"row lacks the row key {self.row_key!r}: {row!r}")
+
+            updates.append(_clean_value(row))
+
+        with self._lock:
+            positions = {str(row.get(self.row_key)): index for index, row in enumerate(self._rows)}
+            for row in updates:
+                if str(row[self.row_key]) not in positions:
+                    raise KeyError(f"table row not found: {row[self.row_key]}")
+
+            if not updates:
+                return
+
+            for row in updates:
+                index = positions[str(row[self.row_key])]
+                self._rows[index] = {**self._rows[index], **row}
+
+            self._send_delta(DeltaOp.UPDATE, rows=updates)
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="rows" type="Iterable[Mapping[str, Any]]" />
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
+<PyFunction name="add_rows" type="(rows, *, top=False) -> None">
+  Append raw rows, or prepend them with `top=True`.
+
+  <PySourceCode>
+    ```python
+    def add_rows(self, rows: Iterable[Any], *, top: bool = False) -> None:
+        """Append raw rows, or prepend them with ``top=True``.
+
+        Raises
+        ------
+        ValueError
+            If a row id is already taken; nothing changes.
+        """
+        row_list = list(rows)
+        if row_list:
+            with self._lock:
+                self._add_rows(self._normalize_new_rows(row_list), top=top)
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="rows" type="Iterable[Any]" />
+
+    <PyParameter name="top" type="bool" value="False" />
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
 <PyFunction name="append_row" type="(row, *, row_key=None) -> str">
   Append one raw row and return its normalized row id.
 
@@ -276,10 +373,11 @@ import screenshot from '../../../assets/components/astryx-data-Table.png';
     ```python
     def append_row(self, row: Any, *, row_key: str | None = None) -> str:
         """Append one raw row and return its normalized row id."""
-        normalized = self._normalize_new_row(row, row_key)
-        self._set_table_props(rows=[*self.rows, normalized])
+        with self._lock:
+            normalized = self._normalize_new_rows([row], row_key)
+            self._add_rows(normalized, top=False)
 
-        return str(normalized[self.row_key])
+        return str(normalized[0][self.row_key])
     ```
   </PySourceCode>
 
@@ -299,10 +397,11 @@ import screenshot from '../../../assets/components/astryx-data-Table.png';
     ```python
     def prepend_row(self, row: Any, *, row_key: str | None = None) -> str:
         """Prepend one raw row and return its normalized row id."""
-        normalized = self._normalize_new_row(row, row_key)
-        self._set_table_props(rows=[normalized, *self.rows])
+        with self._lock:
+            normalized = self._normalize_new_rows([row], row_key)
+            self._add_rows(normalized, top=True)
 
-        return str(normalized[self.row_key])
+        return str(normalized[0][self.row_key])
     ```
   </PySourceCode>
 
@@ -329,28 +428,34 @@ import screenshot from '../../../assets/components/astryx-data-Table.png';
         Row ids must remain unique after conversion to strings. An invalid
         update raises ``ValueError`` without changing rows or selection.
         """
-        target = str(row_value)
-        next_rows = []
-        next_id = target
-        found = False
-        for row in self.rows:
-            if str(row.get(self.row_key)) != target:
-                next_rows.append(row)
-                continue
+        with self._lock:
+            target = str(row_value)
+            next_rows = []
+            next_id = target
+            updated = None
+            for row in self.rows:
+                if str(row.get(self.row_key)) != target:
+                    next_rows.append(row)
+                    continue
 
-            found = True
-            updated = self._updated_row(row, values)
-            next_id = str(updated[self.row_key])
-            next_rows.append(updated)
+                updated = self._updated_row(row, values)
+                next_id = str(updated[self.row_key])
+                next_rows.append(updated)
 
-        if not found:
-            msg = f"table row not found: {target}"
-            raise KeyError(msg)
+            if updated is None:
+                msg = f"table row not found: {target}"
+                raise KeyError(msg)
 
-        _table_row_ids(next_rows, self.row_key)
-        with self.hold_sync(), self.hold_trait_notifications():
-            self._set_table_props(rows=next_rows)
-            self.selected = [next_id if item == target else item for item in self.selected]
+            _table_row_ids(next_rows, self.row_key)
+            with self.hold_sync(), self.hold_trait_notifications():
+                # A view finds an updated row by its id, so a new id takes every row.
+                if next_id == target:
+                    self._rows[:] = next_rows
+                    self._send_delta(DeltaOp.UPDATE, rows=[updated])
+                else:
+                    self._set_table_props(rows=next_rows)
+
+                self.selected = [next_id if item == target else item for item in self.selected]
     ```
   </PySourceCode>
 
@@ -371,12 +476,15 @@ import screenshot from '../../../assets/components/astryx-data-Table.png';
     def remove_row(self, row_value: Any) -> None:
         """Remove an existing row by row id."""
         target = str(row_value)
-        next_rows = [row for row in self.rows if str(row.get(self.row_key)) != target]
-        if len(next_rows) == len(self.rows):
-            msg = f"table row not found: {target}"
-            raise KeyError(msg)
+        with self._lock:
+            removed = [row[self.row_key] for row in self._rows if str(row.get(self.row_key)) == target]
+            if not removed:
+                msg = f"table row not found: {target}"
+                raise KeyError(msg)
 
-        self._set_table_props(rows=next_rows)
+            self._rows[:] = [row for row in self._rows if str(row.get(self.row_key)) != target]
+            self._send_delta(DeltaOp.DELETE, ids=removed)
+
         if target in self.selected:
             self.selected = [item for item in self.selected if item != target]
     ```
@@ -446,6 +554,22 @@ import screenshot from '../../../assets/components/astryx-data-Table.png';
     <PyParameter name="callback" type="Callable[[Table], None]" />
 
     <PyParameter name="remove" type="bool" value="False" />
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
+<PyFunction name="send_state" type="(key=None) -> None">
+  <PySourceCode>
+    ```python
+    def send_state(self, key: str | Iterable[str] | None = None) -> None:
+        with self._lock:
+            super().send_state(key)
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="key" type="str | Iterable[str] | None" value="None" />
   </div>
 
   <PyFunctionReturn type="None" />

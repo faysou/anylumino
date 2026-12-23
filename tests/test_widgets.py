@@ -1,16 +1,23 @@
+import asyncio
 import importlib
 import inspect
 import re
+import sys
 from datetime import datetime
 from inspect import signature
 from pathlib import Path
+from threading import Thread
+from types import SimpleNamespace
 
 import ipywidgets
+import nbformat
 import pytest
 import traitlets as t
+from nbclient import NotebookClient
 
 import anylumino
 from anylumino import astryx as ax
+from anylumino import common
 from anylumino import (
     AccordionPanel,
     BoxPanel,
@@ -32,6 +39,7 @@ from anylumino import (
     Toolbar,
     VBox,
 )
+from anylumino.astryx import data
 from anylumino.common import static_asset
 
 
@@ -670,7 +678,7 @@ def test_astryx_wrappers_cover_notebook_safe_component_families() -> None:
         {"label": "Volume", "value": "volume"},
     ]
     assert widgets[9].props["items"] == ["Summary", "Orders", "Fills"]
-    assert widgets[13].props["rows"] == rows
+    assert widgets[13].rows == rows
     assert widgets[13].props["columns"] == [
         {
             "key": "symbol",
@@ -1118,6 +1126,281 @@ def test_astryx_table_duplicate_update_is_atomic() -> None:
 
     assert table.rows == rows
     assert table.selected == ["A"]
+
+
+def table_with_messages(rows, **kwargs) -> tuple[ax.Table, list[dict]]:
+    table = ax.Table(rows, **kwargs)
+    messages: list[dict] = []
+    table.send = lambda content, buffers=None: messages.append(content)
+
+    return table, messages
+
+
+def test_saved_notebook_state_has_the_rows_of_every_cell() -> None:
+    cells = [
+        ("import anylumino.astryx as ax\n" "table = ax.Table([{'id': 'a', 'v': 0}], ['id', 'v'])\n" "table"),
+        "table.update_rows([{'id': 'a', 'v': 1}])\ntable.add_rows([{'id': 'b', 'v': 2}])",
+        "import asyncio\nawait asyncio.sleep(0)\ntable.add_rows([{'id': 'c', 'v': 3}])",
+    ]
+    notebook = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell(cell) for cell in cells])
+
+    NotebookClient(notebook, kernel_name="python3").execute()
+
+    states = notebook.metadata.widgets["application/vnd.jupyter.widget-state+json"]["state"].values()
+    [state] = [item["state"] for item in states if item["state"].get("component_name") == "Table"]
+    assert state["props"]["rows"] == [{"id": "a", "v": 1}, {"id": "b", "v": 2}, {"id": "c", "v": 3}]
+
+
+def test_astryx_table_replaces_rows_assigned_in_props() -> None:
+    table = ax.Table([{"id": "a", "v": 1}])
+    assert table.props["rows"] == [{"id": "a", "v": 1}]
+    new_rows = [{"id": "b", "v": 2}]
+
+    table.props = {**table.props, "rows": new_rows}
+
+    assert table.rows == [{"id": "b", "v": 2}]
+    assert table.get_state("props")["props"]["rows"] == [{"id": "b", "v": 2}]
+
+    table.update_rows([{"id": "b", "v": 3}])
+
+    assert table.props["rows"] == [{"id": "b", "v": 3}]
+    assert new_rows == [{"id": "b", "v": 2}]
+
+
+def test_astryx_table_rows_sent_from_another_thread_match_their_revision(monkeypatch) -> None:
+    table = ax.Table([{"id": "a", "v": 0}])
+    sent: list[tuple[int, list]] = []
+
+    def record(content: dict, buffers: object = None) -> None:
+        if "rows" in content and content["type"] != "table-delta":
+            sent.append((content["revision"], [dict(row) for row in content["rows"]]))
+
+    def record_state(data: dict | None = None, **_kwargs: object) -> None:
+        props = (data or {}).get("state", {}).get("props", {})
+        if "rows" in props:
+            sent.append((props["revision"], [dict(row) for row in props["rows"]]))
+
+    table.send = record
+    monkeypatch.setattr(table.comm, "send", record_state)
+    request = Thread(target=table._handle_frontend_message, args=(table, {"type": "table-snapshot"}, []))
+    send_delta = table._send_delta
+
+    def send_delta_during_a_request(*args: object, **kwargs: object) -> None:
+        request.start()
+        request.join(0.5)
+        send_delta(*args, **kwargs)
+
+    table._send_delta = send_delta_during_a_request
+
+    table.update_rows([{"id": "a", "v": 1}])
+    request.join(5)
+
+    # The change and the request each send every row once
+    assert sent == [(1, [{"id": "a", "v": 1}])] * 2
+
+
+def test_astryx_table_update_and_add_rows_send_only_those_rows() -> None:
+    table, messages = table_with_messages([{"id": "a", "v": 1, "w": 2}, {"id": "b", "v": 3, "w": 4}])
+
+    table.update_rows([{"id": "b", "v": 5}])
+    table.add_rows([{"id": "c", "v": 6, "w": 7}, {"id": "d", "v": 8, "w": 9}], top=True)
+    table.add_rows([{"id": "e", "v": 10}])
+
+    assert messages == [
+        {"type": "table-delta", "revision": 1, "op": "update", "rows": [{"id": "b", "v": 5}]},
+        {
+            "type": "table-delta",
+            "revision": 2,
+            "op": "add",
+            "top": True,
+            "rows": [{"id": "c", "v": 6, "w": 7}, {"id": "d", "v": 8, "w": 9}],
+        },
+        {"type": "table-delta", "revision": 3, "op": "add", "top": False, "rows": [{"id": "e", "v": 10, "w": ""}]},
+    ]
+    assert table.rows == [
+        {"id": "c", "v": 6, "w": 7},
+        {"id": "d", "v": 8, "w": 9},
+        {"id": "a", "v": 1, "w": 2},
+        {"id": "b", "v": 5, "w": 4},
+        {"id": "e", "v": 10, "w": ""},
+    ]
+
+
+def test_astryx_table_row_methods_send_row_changes() -> None:
+    table, messages = table_with_messages([{"id": "a", "v": 1}, {"id": "b", "v": 2}], selected=["a"])
+
+    table.append_row({"id": "c", "v": 3})
+    table.prepend_row({"id": "d", "v": 4})
+    table.update_row("b", {"v": 5})
+    table.remove_row("a")
+
+    assert messages == [
+        {"type": "table-delta", "revision": 1, "op": "add", "top": False, "rows": [{"id": "c", "v": 3}]},
+        {"type": "table-delta", "revision": 2, "op": "add", "top": True, "rows": [{"id": "d", "v": 4}]},
+        {"type": "table-delta", "revision": 3, "op": "update", "rows": [{"id": "b", "v": 5}]},
+        {"type": "table-delta", "revision": 4, "op": "delete", "ids": ["a"]},
+    ]
+    assert table.rows == [{"id": "d", "v": 4}, {"id": "b", "v": 5}, {"id": "c", "v": 3}]
+    assert table.selected == []
+
+
+def state_rows(table: ax.Table) -> list[tuple[int, list]]:
+    """Record the revision and rows of every state the table sends."""
+    states: list[tuple[int, list]] = []
+
+    def record(data: dict | None = None, **_kwargs: object) -> None:
+        props = (data or {}).get("state", {}).get("props")
+        if props is not None:
+            states.append((props["revision"], [dict(row) for row in props["rows"]]))
+
+    table.comm.send = record
+
+    return states
+
+
+def test_astryx_table_replacements_and_view_requests_send_every_row() -> None:
+    table, messages = table_with_messages([{"id": "a", "v": 1}, {"id": "b", "v": 2}])
+    states = state_rows(table)
+
+    table._handle_frontend_message(table, {"type": "table-snapshot"}, [])
+    table.set_rows([{"id": "c", "v": 3}])
+    table.set_rows([{"id": "c", "v": 3}])
+    table.update_row("c", {"id": "d"})
+
+    assert messages == []
+    assert states == [
+        (0, [{"id": "a", "v": 1}, {"id": "b", "v": 2}]),
+        (1, [{"id": "c", "v": 3}]),
+        (2, [{"id": "d", "v": 3}]),
+    ]
+
+
+def test_astryx_table_sends_rows_changed_outside_a_cell_once_after_a_delay(monkeypatch) -> None:
+    monkeypatch.setattr(data, "TABLE_STATE_DELAY", 0)
+
+    async def change_rows() -> None:
+        table, messages = table_with_messages([{"id": "a", "v": 0}])
+        states = state_rows(table)
+
+        table.update_rows([{"id": "a", "v": 1}])
+        table.update_rows([{"id": "a", "v": 2}])
+
+        assert states == []
+        async with asyncio.timeout(5):
+            while not states:
+                await asyncio.sleep(0.01)
+
+        assert states == [(2, [{"id": "a", "v": 2}])]
+        assert [content["type"] for content in messages] == ["table-delta", "table-delta"]
+
+    asyncio.run(change_rows())
+
+
+class SteppedLoop:
+    """An event loop whose timers run only when the test runs them."""
+
+    def __init__(self) -> None:
+        self.timers: list = []
+
+    def is_running(self) -> bool:
+        return True
+
+    def is_closed(self) -> bool:
+        return False
+
+    def call_soon_threadsafe(self, callback, *args) -> None:
+        callback(*args)
+
+    def call_later(self, _delay, callback, *args) -> None:
+        self.timers.append(lambda: callback(*args))
+
+
+def test_astryx_table_keeps_one_state_timer_when_cells_end_during_updates(monkeypatch) -> None:
+    monkeypatch.setattr(data, "_state_timer", None)  # restored, so no later test waits for this loop
+    table, _messages = table_with_messages([{"id": "a", "v": 0}])
+    states = state_rows(table)
+    table._loop = loop = SteppedLoop()
+
+    for value in range(1, 4):
+        table.update_rows([{"id": "a", "v": value}])
+        data._send_stale_tables()  # a cell ends while the timer is pending
+
+    table.update_rows([{"id": "a", "v": 4}])
+    assert len(loop.timers) == 1
+
+    loop.timers.pop()()
+
+    assert states == [(value, [{"id": "a", "v": value}]) for value in range(1, 5)]
+
+    table.update_rows([{"id": "a", "v": 5}])
+    assert len(loop.timers) == 1
+
+
+@pytest.mark.parametrize("changed_in_the_loop", [True, False], ids=["stops-before-the-timer", "stopped"])
+def test_astryx_table_of_a_stopped_loop_does_not_hold_back_other_tables(monkeypatch, changed_in_the_loop) -> None:
+    monkeypatch.setattr(data, "TABLE_STATE_DELAY", 0.05)
+    stopped_loop = asyncio.new_event_loop()
+
+    async def make_table() -> tuple[ax.Table, list]:
+        table, _messages = table_with_messages([{"id": "a", "v": 0}])
+        states = state_rows(table)
+        if changed_in_the_loop:
+            table.update_rows([{"id": "a", "v": 1}])
+
+        return table, states
+
+    async def change_other_table() -> None:
+        table, _messages = table_with_messages([{"id": "b", "v": 0}])
+        states = state_rows(table)
+
+        table.update_rows([{"id": "b", "v": 2}])
+
+        async with asyncio.timeout(5):
+            while not states:
+                await asyncio.sleep(0.01)
+
+        assert states == [(1, [{"id": "b", "v": 2}])]
+
+    try:
+        stopped, stopped_states = stopped_loop.run_until_complete(make_table())
+        if not changed_in_the_loop:
+            stopped.update_rows([{"id": "a", "v": 1}])
+
+        asyncio.run(change_other_table())
+
+        assert stopped_states == [(1, [{"id": "a", "v": 1}])]
+    finally:
+        stopped_loop.close()
+
+
+@pytest.mark.parametrize(
+    ("method", "rows", "error", "message"),
+    [
+        ("update_rows", [{"id": "a", "v": 9}, {"id": "z", "v": 9}], KeyError, "table row not found: z"),
+        ("update_rows", [{"v": 9}], ValueError, "row lacks the row key 'id'"),
+        ("add_rows", [{"id": "c"}, {"id": "a"}], ValueError, "table row already exists: a"),
+        ("add_rows", [{"id": "c"}, {"id": "c"}], ValueError, "table row already exists: c"),
+    ],
+)
+def test_astryx_table_rejected_row_changes_change_nothing(method, rows, error, message) -> None:
+    table, messages = table_with_messages([{"id": "a", "v": 1}])
+
+    with pytest.raises(error, match=message):
+        getattr(table, method)(rows)
+
+    assert table.rows == [{"id": "a", "v": 1}]
+    assert messages == []
+
+
+def test_astryx_table_added_rows_without_ids_get_unused_ones() -> None:
+    table, messages = table_with_messages([{"v": 1}, {"v": 2}])
+
+    table.add_rows([{"v": 3}, {"id": 4, "v": 4}, {"v": 5}], top=True)
+    table.add_rows([])
+    table.update_rows([])
+
+    assert table.rows == [{"v": 3, "id": 2}, {"id": 4, "v": 4}, {"v": 5, "id": 3}, {"v": 1, "id": 0}, {"v": 2, "id": 1}]
+    assert [content["revision"] for content in messages] == [1]
 
 
 @pytest.mark.parametrize("ids", [("A", "A"), (1, "1")])
@@ -2143,6 +2426,33 @@ def test_docstring_example_builds_its_class(prefix: str, name: str) -> None:
     assert match is not None
     widget = eval(match.group(1), {"al": anylumino, "ax": ax})
     assert type(widget).__name__ == name
+
+
+def test_the_first_widget_of_a_bundle_sends_it_unasked(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: list[dict] = []
+    monkeypatch.setattr(common, "_sent_bundles", set())
+    monkeypatch.setattr(ax.Text, "send", lambda _widget, content, buffers=None: sent.append(content))
+
+    ax.Text("first")
+    ax.Text("second")
+
+    assert sent == [{"type": "anylumino-bundle", "code": _asset_path(ax.Text._bundle).read_text(encoding="utf-8")}]
+
+
+@pytest.mark.parametrize(("in_notebook", "unasked"), [(True, 0), (False, 1)], ids=["marimo", "marimo-imported"])
+def test_marimo_gets_a_bundle_only_on_request(
+    monkeypatch: pytest.MonkeyPatch, in_notebook: bool, unasked: int
+) -> None:
+    sent: list[dict] = []
+    monkeypatch.setitem(sys.modules, "marimo", SimpleNamespace(running_in_notebook=lambda: in_notebook))
+    monkeypatch.setattr(common, "_sent_bundles", set())
+    monkeypatch.setattr(ax.Text, "send", lambda _widget, content, buffers=None: sent.append(content))
+
+    widget = ax.Text("first")
+    assert len(sent) == unasked
+
+    widget._send_bundle(widget, {"type": "anylumino-bundle"}, None)
+    assert len(sent) == unasked + 1
 
 
 @pytest.mark.parametrize("widget_type", [TabPanel, Toolbar, DatePicker, ax.Text], ids=lambda cls: cls.__name__)

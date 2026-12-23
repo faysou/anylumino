@@ -28,6 +28,7 @@ function fakeModel(answer) {
       }
     },
   };
+  model.receive = (content) => [...handlers].forEach((callback) => callback(content));
   return model;
 }
 
@@ -40,9 +41,10 @@ function fakeElement() {
   };
 }
 
-async function importLoader() {
+// anywidget imports the loader once for every widget model; `copy` gives another of one bundle.
+async function importLoader(pushWaitMs = 0, outfile = `${randomUUID()}.bundle.js`, copy = 0) {
   // A fresh outfile name gives each test its own globalThis key.
-  const source = loaderSource(`${randomUUID()}.bundle.js`, "code", { timeoutMs: 50 });
+  const source = `${loaderSource(outfile, "code", { timeoutMs: 50, pushWaitMs })}// ${copy}`;
   return (await import(`data:text/javascript,${encodeURIComponent(source)}`)).default;
 }
 
@@ -78,4 +80,57 @@ test("widgets waiting on one request share the module it loads", async () => {
 
   assert.equal(first.sent + second.sent, 1);
   assert.deepEqual(elements.map((el) => el.children), [["shared"], ["shared"]]);
+});
+
+test("a widget takes the bundle Python sends unasked, without asking for it", async () => {
+  const loader = await importLoader(20);
+  const first = fakeModel(undefined);
+  const pushed = fakeModel(undefined);
+  const el = fakeElement();
+  const rendering = loader.render({ model: first, el });
+  loader.initialize({ model: pushed });
+
+  pushed.receive({ type: "anylumino-bundle", code: 'export default { render: ({ el }) => el.replaceChildren("pushed") };' });
+  await rendering;
+
+  assert.deepEqual(el.children, ["pushed"]);
+  assert.equal(first.sent + pushed.sent, 0);
+});
+
+test("the bundle gets the messages a widget received before it loaded", async () => {
+  const loader = await importLoader(20);
+  const model = fakeModel(undefined);
+  globalThis.initialized = [];
+  loader.initialize({ model });
+
+  model.receive({ type: "row" });
+  model.receive({
+    type: "anylumino-bundle",
+    code: "export default { initialize: ({ messages }) => globalThis.initialized.push(...messages) };",
+  });
+  await loader.render({ model, el: fakeElement() }).catch(() => {});
+
+  assert.deepEqual(globalThis.initialized[0], { type: "row" });
+  assert.equal(model.handlers.size, 0);
+});
+
+test("a load after a failed one initializes, once, the widgets that the failure left", async () => {
+  globalThis.document = { createElement: () => ({ className: "", textContent: "" }) };
+  const outfile = `${randomUUID()}.bundle.js`;
+  const loader = await importLoader(0, outfile);
+  const other = await importLoader(0, outfile, 1);
+  const waiting = fakeModel(undefined);
+  globalThis.followed = [];
+  loader.initialize({ model: waiting });
+  const failed = fakeElement();
+  await loader.render({ model: waiting, el: failed });
+  assert.equal(failed.children[0].className, "anylumino-LoadError");
+  waiting.receive({ type: "row" });
+
+  const code = "export default { initialize: ({ model }) => globalThis.followed.push(model), render: () => {} };";
+  await other.render({ model: fakeModel(code), el: fakeElement() });
+  await loader.render({ model: waiting, el: fakeElement() });
+
+  assert.deepEqual(globalThis.followed, [waiting]);
+  assert.equal(waiting.handlers.size, 0);
 });

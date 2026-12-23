@@ -341,14 +341,24 @@ orders.prepend_row({"order_id": "O-0", "symbol": "AMD", "qty": 2, "status": "NEW
 orders.append_row({"order_id": "O-3", "symbol": "NVDA", "qty": 1, "status": "NEW"})
 orders.update_row("O-2", {"qty": 7, "status": "FILLED"})
 orders.remove_row("O-1")
+orders.update_rows([{"order_id": "O-3", "status": "FILLED"}])
+orders.add_rows([{"order_id": "O-4", "symbol": "AMD", "qty": 4, "status": "NEW"}], top=True)
 orders.set_rows(next_order_snapshot)
 ```
 
-Each row helper assigns a new `rows` list, so displayed notebooks receive the
-update through traitlets. `prepend_row` inserts before existing rows and
-`append_row` inserts after existing rows. Leave `selects=""` for no checkbox
-column, use `selects="single"` for one selected row, or use
-`selects="multiple"` for multi-row selection.
+Python holds the rows, and `props["rows"]` is that list. `update_rows`,
+`add_rows`, `append_row`, `prepend_row`, `remove_row`, and an `update_row` that
+keeps the row id change the list in place, send only the changed rows to
+displayed notebooks, and do not notify observers of `props`. `set_rows`, or
+assigning `props` with `rows`, replaces every row. Assigning `props` without
+`rows` keeps them. `prepend_row` inserts before existing rows and `append_row`
+inserts after existing rows. Leave `selects=""` for no checkbox column, use
+`selects="single"` for one selected row, or use `selects="multiple"` for
+multi-row selection.
+
+Saved and exported notebooks get every row at the end of a cell that changed
+rows. Rows changed outside a cell, such as by an asyncio task, reach them within
+a second, or, while a cell blocks the kernel's event loop, when that cell ends.
 
 ## Tabulator grids
 

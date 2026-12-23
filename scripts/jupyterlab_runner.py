@@ -87,14 +87,8 @@ def jupyterlab(
         log.close()
 
 
-def run_notebook(page, url: str, token: str, notebook: str, *, idle_ms: int = 5000) -> None:
-    """Open ``notebook``, a path relative to the server root, and run all its cells.
-
-    Raises
-    ------
-    RuntimeError
-        If any cell shows an error output.
-    """
+def start_notebook(page, url: str, token: str, notebook: str) -> None:
+    """Open ``notebook``, a path relative to the server root, and start running all its cells."""
     name = notebook.rsplit("/", 1)[-1]
     # A workspace of its own, reset on every run, so JupyterLab opens no
     # notebook that an earlier session left in the default workspace.
@@ -104,6 +98,17 @@ def run_notebook(page, url: str, token: str, notebook: str, *, idle_ms: int = 50
     page.wait_for_timeout(2000)
     page.click('.jp-NotebookPanel:not(.lm-mod-hidden) [data-command="notebook:restart-run-all"]')
     page.click(".jp-Dialog button.jp-mod-accept")
+
+
+def run_notebook(page, url: str, token: str, notebook: str, *, idle_ms: int = 5000) -> None:
+    """Open ``notebook``, a path relative to the server root, and run all its cells.
+
+    Raises
+    ------
+    RuntimeError
+        If any cell shows an error output.
+    """
+    start_notebook(page, url, token, notebook)
     page.wait_for_function(NOTEBOOK_IDLE_JS, arg=idle_ms, timeout=600_000, polling=250)
     errors = page.locator(".jp-OutputArea-output.jp-mod-error").all_inner_texts()
     if errors:

@@ -21,7 +21,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from jupyterlab_runner import jupyterlab, run_notebook  # noqa: E402
+from jupyterlab_runner import jupyterlab, run_notebook, start_notebook  # noqa: E402
 
 
 # Runs code in the kernel of the open notebook and returns its printed output and any error.
@@ -140,9 +140,10 @@ class Lab:
         self.root = root
         self.names = itertools.count(1)
 
-    def notebook(self, *cells: str, init_script: str | None = None) -> Notebook:
+    def notebook(self, *cells: str, init_script: str | None = None, wait: bool = True) -> Notebook:
         """Write ``cells`` as a notebook, run it, and return it once the kernel is idle.
 
+        With ``wait=False`` it returns while the cells still run.
         ``init_script`` runs in the page before JupyterLab loads, such as code that
         instruments browser APIs for a test.
         """
@@ -154,7 +155,10 @@ class Lab:
         if init_script:
             page.add_init_script(init_script)
         notebook = Notebook(page)
-        run_notebook(page, self.url, self.token, name, idle_ms=1000)
+        if wait:
+            run_notebook(page, self.url, self.token, name, idle_ms=1000)
+        else:
+            start_notebook(page, self.url, self.token, name)
 
         return notebook
 
@@ -190,8 +194,8 @@ def notebook(lab: Lab) -> Iterator[Any]:
     """Return a function that runs cells as a notebook; its pages close after the test."""
     opened: list[Notebook] = []
 
-    def run(*cells: str, init_script: str | None = None) -> Notebook:
-        opened.append(lab.notebook(*cells, init_script=init_script))
+    def run(*cells: str, init_script: str | None = None, wait: bool = True) -> Notebook:
+        opened.append(lab.notebook(*cells, init_script=init_script, wait=wait))
 
         return opened[-1]
 

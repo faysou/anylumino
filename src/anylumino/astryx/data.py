@@ -2,18 +2,24 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from collections.abc import Iterable
 from collections.abc import Mapping
 from datetime import datetime
+from threading import Lock
+from threading import RLock
 from typing import Any
 from uuid import uuid4
+from weakref import WeakSet
 
 import traitlets as t
+from IPython import get_ipython
 from anylumino.enums import choice
 from anylumino.enums import optional_choice
 
 from ..components import ComponentWidget
+from ..tabulator import DeltaOp
 from .base import Widget
 from .base import _clean_props
 from .base import _clean_value
@@ -53,6 +59,43 @@ from .enums import ToastPosition
 from .enums import ToastType
 from .enums import TokenColor
 from .enums import VerticalAlign
+
+
+TABLE_SNAPSHOT = "table-snapshot"
+TABLE_DELTA = "table-delta"
+# Seconds a table with changed rows waits, outside a cell's end, before it sends its whole state.
+TABLE_STATE_DELAY = 1.0
+
+# Tables whose synced state is older than their rows.
+_stale_tables: WeakSet[Table] = WeakSet()
+_stale_lock = Lock()
+# The one pending timer: the token it fires with and the loop that runs it.
+_state_timer: tuple[object, asyncio.AbstractEventLoop] | None = None
+
+
+def _send_stale_tables() -> None:
+    with _stale_lock:
+        tables = list(_stale_tables)
+        _stale_tables.clear()
+
+    for table in tables:
+        table.send_state("props")
+
+
+def _send_stale_tables_on_timer(token: object) -> None:
+    global _state_timer
+    with _stale_lock:
+        # A timer of a stopped loop fires late, after another replaced it.
+        if _state_timer is None or _state_timer[0] is not token:
+            return
+
+        _state_timer = None
+
+    _send_stale_tables()
+
+
+def _props_with_revision(props: Mapping[str, Any], table: Table) -> dict[str, Any]:
+    return {**props, "revision": table._revision}
 
 
 class Table(Widget):
@@ -144,8 +187,21 @@ class Table(Widget):
 
     Notes
     -----
-    Row checkbox selection is optional. Leave ``selects`` empty for no checkbox column, use ``"single"`` or ``"multiple"`` to enable selection."""
+    Row checkbox selection is optional. Leave ``selects`` empty for no checkbox column, use ``"single"`` or ``"multiple"`` to enable selection.
 
+    Python holds the rows, and ``props["rows"]`` is that list. ``update_rows``,
+    ``add_rows``, ``append_row``, ``prepend_row``, ``remove_row``, and an
+    ``update_row`` that keeps the row id change the list in place, send only the
+    changed rows to the browser, and do not notify observers of ``props``.
+    ``set_rows``, or assigning ``props`` with ``rows``, replaces every row.
+    Assigning ``props`` without ``rows`` keeps them.
+
+    The synced state, which saved and exported notebooks keep, gets every row
+    once at the end of a cell that changed rows. Rows changed outside a cell
+    reach it within a second, or, while a cell blocks the kernel's event loop,
+    when that cell ends."""
+
+    props = t.Dict(default_value={}).tag(sync=True, to_json=_props_with_revision)
     selected = t.List(t.Unicode(), default_value=[]).tag(sync=True)
     selects = t.Unicode("").tag(sync=True)
     sort_key = t.Unicode("").tag(sync=True)
@@ -184,11 +240,19 @@ class Table(Widget):
         row_list = list(rows)
         column_list = _table_columns(columns, row_list)
         self._row_key = row_key or "__row_id"
+        self._rows = _table_rows(row_list, column_list, self._row_key)
+        self._revision = 0
+        # Rows, their revision, and the messages that carry them change together,
+        # also when a background thread changes the table.
+        self._lock = RLock()
+        try:
+            self._loop = asyncio.get_running_loop()
+        except RuntimeError:
+            self._loop = None
         super().__init__(
             "Table",
             props=_named_props(
                 props,
-                rows=_table_rows(row_list, column_list, self._row_key),
                 columns=column_list,
                 idKey=self._row_key,
                 density=density,
@@ -214,7 +278,7 @@ class Table(Widget):
     def rows(self) -> list[dict[str, Any]]:
         """Current normalized Astryx table rows."""
 
-        return list(self.props.get("rows", []))
+        return list(self._rows)
 
     @property
     def columns(self) -> list[dict[str, Any]]:
@@ -254,25 +318,72 @@ class Table(Widget):
         normalized = _table_rows(row_list, column_list, next_row_key)
         self._row_key = next_row_key
         self._set_table_props(
-            rows=normalized,
             columns=column_list,
             idKey=self._row_key,
+            rows=normalized,
         )
         self._drop_missing_selection()
 
+    def update_rows(self, rows: Iterable[Mapping[str, Any]]) -> None:
+        """Update existing rows by row id, merging the given fields.
+
+        Raises
+        ------
+        ValueError
+            If a row lacks the row key.
+        KeyError
+            If no row has a given row id. Nothing changes in either case.
+        """
+        updates = []
+        for row in rows:
+            if self.row_key not in row:
+                raise ValueError(f"row lacks the row key {self.row_key!r}: {row!r}")
+
+            updates.append(_clean_value(row))
+
+        with self._lock:
+            positions = {str(row.get(self.row_key)): index for index, row in enumerate(self._rows)}
+            for row in updates:
+                if str(row[self.row_key]) not in positions:
+                    raise KeyError(f"table row not found: {row[self.row_key]}")
+
+            if not updates:
+                return
+
+            for row in updates:
+                index = positions[str(row[self.row_key])]
+                self._rows[index] = {**self._rows[index], **row}
+
+            self._send_delta(DeltaOp.UPDATE, rows=updates)
+
+    def add_rows(self, rows: Iterable[Any], *, top: bool = False) -> None:
+        """Append raw rows, or prepend them with ``top=True``.
+
+        Raises
+        ------
+        ValueError
+            If a row id is already taken; nothing changes.
+        """
+        row_list = list(rows)
+        if row_list:
+            with self._lock:
+                self._add_rows(self._normalize_new_rows(row_list), top=top)
+
     def append_row(self, row: Any, *, row_key: str | None = None) -> str:
         """Append one raw row and return its normalized row id."""
-        normalized = self._normalize_new_row(row, row_key)
-        self._set_table_props(rows=[*self.rows, normalized])
+        with self._lock:
+            normalized = self._normalize_new_rows([row], row_key)
+            self._add_rows(normalized, top=False)
 
-        return str(normalized[self.row_key])
+        return str(normalized[0][self.row_key])
 
     def prepend_row(self, row: Any, *, row_key: str | None = None) -> str:
         """Prepend one raw row and return its normalized row id."""
-        normalized = self._normalize_new_row(row, row_key)
-        self._set_table_props(rows=[normalized, *self.rows])
+        with self._lock:
+            normalized = self._normalize_new_rows([row], row_key)
+            self._add_rows(normalized, top=True)
 
-        return str(normalized[self.row_key])
+        return str(normalized[0][self.row_key])
 
     def update_row(self, row_value: Any, values: Any) -> None:
         """Update cells by row id, preserving selection if the id changes.
@@ -280,38 +391,47 @@ class Table(Widget):
         Row ids must remain unique after conversion to strings. An invalid
         update raises ``ValueError`` without changing rows or selection.
         """
-        target = str(row_value)
-        next_rows = []
-        next_id = target
-        found = False
-        for row in self.rows:
-            if str(row.get(self.row_key)) != target:
-                next_rows.append(row)
-                continue
+        with self._lock:
+            target = str(row_value)
+            next_rows = []
+            next_id = target
+            updated = None
+            for row in self.rows:
+                if str(row.get(self.row_key)) != target:
+                    next_rows.append(row)
+                    continue
 
-            found = True
-            updated = self._updated_row(row, values)
-            next_id = str(updated[self.row_key])
-            next_rows.append(updated)
+                updated = self._updated_row(row, values)
+                next_id = str(updated[self.row_key])
+                next_rows.append(updated)
 
-        if not found:
-            msg = f"table row not found: {target}"
-            raise KeyError(msg)
+            if updated is None:
+                msg = f"table row not found: {target}"
+                raise KeyError(msg)
 
-        _table_row_ids(next_rows, self.row_key)
-        with self.hold_sync(), self.hold_trait_notifications():
-            self._set_table_props(rows=next_rows)
-            self.selected = [next_id if item == target else item for item in self.selected]
+            _table_row_ids(next_rows, self.row_key)
+            with self.hold_sync(), self.hold_trait_notifications():
+                # A view finds an updated row by its id, so a new id takes every row.
+                if next_id == target:
+                    self._rows[:] = next_rows
+                    self._send_delta(DeltaOp.UPDATE, rows=[updated])
+                else:
+                    self._set_table_props(rows=next_rows)
+
+                self.selected = [next_id if item == target else item for item in self.selected]
 
     def remove_row(self, row_value: Any) -> None:
         """Remove an existing row by row id."""
         target = str(row_value)
-        next_rows = [row for row in self.rows if str(row.get(self.row_key)) != target]
-        if len(next_rows) == len(self.rows):
-            msg = f"table row not found: {target}"
-            raise KeyError(msg)
+        with self._lock:
+            removed = [row[self.row_key] for row in self._rows if str(row.get(self.row_key)) == target]
+            if not removed:
+                msg = f"table row not found: {target}"
+                raise KeyError(msg)
 
-        self._set_table_props(rows=next_rows)
+            self._rows[:] = [row for row in self._rows if str(row.get(self.row_key)) != target]
+            self._send_delta(DeltaOp.DELETE, ids=removed)
+
         if target in self.selected:
             self.selected = [item for item in self.selected if item != target]
 
@@ -345,38 +465,90 @@ class Table(Widget):
 
         self._sort_callbacks.append(callback)
 
-    def _normalize_new_row(
-        self, row: Any, row_key: str | None = None
-    ) -> dict[str, Any]:
+    def _normalize_new_rows(
+        self, rows: list[Any], row_key: str | None = None
+    ) -> list[dict[str, Any]]:
         if row_key is not None:
             self._row_key = row_key or "__row_id"
             self._set_table_props(idKey=self._row_key)
 
         columns = self.columns
         if not columns:
-            columns = _table_columns(None, [row])
+            columns = _table_columns(None, rows)
             self._set_table_props(columns=columns)
 
-        normalized = _table_rows([row], columns, self._row_key)[0]
-        # A row without its own id gets the next index no row uses, of the type
-        # the table gives generated ids: a number for mappings, a string otherwise.
-        if not (isinstance(row, Mapping) and self._row_key in row):
-            existing_values = {
-                str(existing.get(self._row_key)) for existing in self.rows
-            }
-            next_index = len(self.rows)
-            while str(next_index) in existing_values:
-                next_index += 1
+        taken = {str(existing.get(self._row_key)) for existing in self._rows}
+        next_index = len(self._rows)
+        normalized_rows = []
+        for row in rows:
+            normalized = _table_rows([row], columns, self._row_key)[0]
+            # A row without its own id gets the next index no row uses, of the type
+            # the table gives generated ids: a number for mappings, a string otherwise.
+            if not (isinstance(row, Mapping) and self._row_key in row):
+                while str(next_index) in taken:
+                    next_index += 1
 
-            generated = normalized[self._row_key]
-            normalized[self._row_key] = next_index if isinstance(generated, int) else str(next_index)
+                generated = normalized[self._row_key]
+                normalized[self._row_key] = next_index if isinstance(generated, int) else str(next_index)
 
-        row_value = str(normalized.get(self._row_key))
-        if any(str(existing.get(self._row_key)) == row_value for existing in self.rows):
-            msg = f"table row already exists: {row_value}"
-            raise ValueError(msg)
+            row_value = str(normalized.get(self._row_key))
+            if row_value in taken:
+                msg = f"table row already exists: {row_value}"
+                raise ValueError(msg)
 
-        return normalized
+            taken.add(row_value)
+            normalized_rows.append(normalized)
+
+        return normalized_rows
+
+    def _add_rows(self, rows: list[dict[str, Any]], *, top: bool) -> None:
+        position = 0 if top else len(self._rows)
+        self._rows[position:position] = rows
+        self._send_delta(DeltaOp.ADD, top=top, rows=rows)
+
+    def send_state(self, key: str | Iterable[str] | None = None) -> None:
+        with self._lock:
+            super().send_state(key)
+
+    def _send_delta(self, op: DeltaOp, **content: Any) -> None:
+        self._revision += 1
+        self.send({"type": TABLE_DELTA, "revision": self._revision, "op": op.value, **content})
+        self._send_state_later()
+
+    def _send_state_later(self) -> None:
+        shell = get_ipython()
+        if shell is not None and _send_stale_tables not in shell.events.callbacks["post_execute"]:
+            shell.events.register("post_execute", _send_stale_tables)
+
+        global _state_timer
+        if self._loop is None or not self._loop.is_running():
+            self.send_state("props")
+
+            return
+
+        with _stale_lock:
+            _stale_tables.add(self)
+            if _state_timer is not None and _state_timer[1].is_running():
+                return
+
+            token = object()
+            _state_timer = (token, self._loop)
+
+        # Runs when the loop is free: after the cell, or between the awaits of a running one.
+        self._loop.call_soon_threadsafe(self._loop.call_later, TABLE_STATE_DELAY, _send_stale_tables_on_timer, token)
+
+    @t.validate("props")
+    def _validate_rows(self, proposal: dict[str, Any]) -> dict[str, Any]:
+        props = dict(proposal["value"])
+        with self._lock:
+            rows = props.get("rows", self._rows)
+            if rows is not self._rows and list(rows) != self._rows:
+                self._rows = list(rows)
+                self._revision += 1
+
+            props["rows"] = self._rows
+
+        return props
 
     def _updated_row(self, row: Mapping[str, Any], values: Any) -> dict[str, Any]:
         updated = dict(row)
@@ -419,6 +591,11 @@ class Table(Widget):
         self, _widget: object, content: dict[str, Any], _buffers: object
     ) -> None:
         msg_type = content.get("type")
+        if msg_type == TABLE_SNAPSHOT:
+            self.send_state("props")
+
+            return
+
         if msg_type == "selection":
             for callback in list(self._selection_callbacks):
                 callback(self)

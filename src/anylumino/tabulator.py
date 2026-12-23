@@ -15,6 +15,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
+from functools import wraps
+from threading import RLock
 from typing import Any
 
 import traitlets as t
@@ -98,6 +100,15 @@ class CellEdit:
 
 SelectCallback = Callable[["Tabulator"], None]
 EditCallback = Callable[["Tabulator", CellEdit], None]
+
+
+def _holding_lock(method: Callable[..., Any]) -> Callable[..., Any]:
+    @wraps(method)
+    def locked(self: Tabulator, *args: Any, **kwargs: Any) -> Any:
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return locked
 
 
 class Tabulator(ActivationCallbacks, SharedBundleWidget):
@@ -201,6 +212,9 @@ class Tabulator(ActivationCallbacks, SharedBundleWidget):
 
         self._index = index
         self._revision = 0
+        # Rows and their revision change together with the messages that carry
+        # them, also when a background thread changes the table.
+        self._lock = RLock()
         self._load(data)
         self._init_callbacks()
         self._select_callbacks: list[SelectCallback] = []
@@ -230,6 +244,7 @@ class Tabulator(ActivationCallbacks, SharedBundleWidget):
         return [dict(row) for row in self._row_map().values()]
 
     @data.setter
+    @_holding_lock
     def data(self, data: Any) -> None:
         self._load(data)
         self._revision += 1
@@ -242,6 +257,7 @@ class Tabulator(ActivationCallbacks, SharedBundleWidget):
 
         return self._revision
 
+    @_holding_lock
     def update_rows(self, rows: Iterable[Mapping[str, Any]]) -> None:
         """Update existing rows by index value, merging the given fields.
 
@@ -265,6 +281,7 @@ class Tabulator(ActivationCallbacks, SharedBundleWidget):
             current[row[self._index]].update(row)
         self._send_delta(DeltaOp.UPDATE, rows=updates)
 
+    @_holding_lock
     def add_rows(self, rows: Any, *, top: bool = False) -> None:
         """Append rows, or prepend them with ``top=True``.
 
@@ -287,6 +304,7 @@ class Tabulator(ActivationCallbacks, SharedBundleWidget):
         else:
             self._send_delta(DeltaOp.ADD, rows=list(added.values()), top=top)
 
+    @_holding_lock
     def upsert_rows(self, rows: Iterable[Mapping[str, Any]]) -> None:
         """Update rows whose index value exists and append the others.
 
@@ -308,6 +326,7 @@ class Tabulator(ActivationCallbacks, SharedBundleWidget):
                 current[key] = dict(row)
         self._send_delta(DeltaOp.UPSERT, rows=changes)
 
+    @_holding_lock
     def delete_rows(self, ids: Iterable[Any]) -> None:
         """Delete rows by index value and drop them from ``selected``.
 
@@ -524,6 +543,7 @@ class Tabulator(ActivationCallbacks, SharedBundleWidget):
 
             return None
 
+    @_holding_lock
     def _send_snapshot(self) -> None:
         content: dict[str, Any] = {"type": SNAPSHOT, "revision": self._revision}
         table = self._snapshot_table()
@@ -582,15 +602,17 @@ class Tabulator(ActivationCallbacks, SharedBundleWidget):
     def _apply_edit(self, content: dict[str, Any]) -> None:
         row_id = content.get("row_id")
         field = str(content.get("field"))
-        row = self._row_map().get(row_id)
-        if row is None:
-            # A delete from Python reached the view after the user started editing.
-            return
+        with self._lock:
+            row = self._row_map().get(row_id)
+            if row is None:
+                # A delete from Python reached the view after the user started editing.
+                return
 
-        value = _cell(content.get("value"))
-        edit = CellEdit(row_id=row_id, field=field, value=value, old_value=row.get(field))
-        row[field] = value
-        self._send_delta(DeltaOp.UPDATE, rows=[{self._index: row_id, field: value}], origin=content.get("view"))
+            value = _cell(content.get("value"))
+            edit = CellEdit(row_id=row_id, field=field, value=value, old_value=row.get(field))
+            row[field] = value
+            self._send_delta(DeltaOp.UPDATE, rows=[{self._index: row_id, field: value}], origin=content.get("view"))
+
         for callback in list(self._edit_callbacks):
             callback(self, edit)
 

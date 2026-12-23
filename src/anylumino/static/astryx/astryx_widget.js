@@ -31,6 +31,7 @@ import {
 } from "./astryx_bridge.mjs";
 import { claimDocumentTheme, claimThemeCSS } from "./astryx_theme.mjs";
 import { addKatexFonts } from "./katex_fonts.mjs";
+import { followTableRows } from "./table_rows.mjs";
 import { SPECS as CHAT_SPECS } from "./components/chat.mjs";
 import { SPECS as DATA_SPECS } from "./components/data.mjs";
 import { SPECS as INPUT_SPECS } from "./components/inputs.mjs";
@@ -279,6 +280,11 @@ async function renderChildren(model, host, rootElement, childSignal, childHosts)
 }
 
 export default {
+  initialize({ model, messages }) {
+    if (componentName(model) === "Table") {
+      followTableRows(model, messages);
+    }
+  },
   async render({ model, el, signal, host }) {
     if (!host?.getWidget && (model.get("widgets") ?? []).length > 0) {
       throw new Error("[anylumino] The current anywidget host does not support widget composition.");
