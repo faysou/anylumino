@@ -2197,7 +2197,7 @@ class NavIcon(Widget):
 class Toast(Widget):
     """Show Astryx toast notifications from Python.
 
-    Display the widget once, then call :meth:`notify`. The widget itself takes
+    Display the widget once, then call ``notify``. The widget itself takes
     no space; toasts stack in a corner of the browser window. Notifications
     sent before the widget renders are dropped.
 
@@ -2270,7 +2270,7 @@ class Toast(Widget):
         duration : int | None, default None
             Milliseconds before an auto-hiding toast hides, 5000 by default.
         toast_id : str | None, default None
-            Identifier for :meth:`dismiss`. A toast with the identifier of one
+            Identifier for ``dismiss``. A toast with the identifier of one
             still shown replaces it.
 
         Returns

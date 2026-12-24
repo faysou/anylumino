@@ -4,7 +4,7 @@ title: "Toast"
 
 Show Astryx toast notifications from Python.
 
-Display the widget once, then call :meth:`notify`. The widget itself takes
+Display the widget once, then call `notify`. The widget itself takes
 no space; toasts stack in a corner of the browser window. Notifications
 sent before the widget renders are dropped.
 
@@ -92,7 +92,7 @@ ax.Toast(position="bottomEnd")
         duration : int | None, default None
             Milliseconds before an auto-hiding toast hides, 5000 by default.
         toast_id : str | None, default None
-            Identifier for :meth:`dismiss`. A toast with the identifier of one
+            Identifier for ``dismiss``. A toast with the identifier of one
             still shown replaces it.
 
         Returns
@@ -135,7 +135,7 @@ ax.Toast(position="bottomEnd")
     </PyParameter>
 
     <PyParameter name="toast_id" type="str | None" value="None">
-      Identifier for :meth:`dismiss`. A toast with the identifier of one
+      Identifier for `dismiss`. A toast with the identifier of one
       still shown replaces it.
     </PyParameter>
   </div>

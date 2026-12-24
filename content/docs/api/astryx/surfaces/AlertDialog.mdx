@@ -63,11 +63,12 @@ import screenshot from '../../../assets/components/astryx-surfaces-AlertDialog.p
         callbacks: Iterable[Callable[[ComponentWidget], None]] | None = None,
         action_callbacks: Iterable[Callable[[ComponentWidget, Any], None]]
         | None = None,
-        action_variant: str | None = None,
+        action_variant: ButtonVariant | str | None = None,
         action_loading: bool | None = None,
         width: int | float | str | None = None,
         **props: Any,
     ) -> None:
+        action_variant = optional_choice(action_variant, ButtonVariant, "action_variant")
         super().__init__(
             "AlertDialog",
             label=title,
@@ -125,7 +126,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-AlertDialog.p
       Python callbacks receiving the `"confirm"` action identifier.
     </PyParameter>
 
-    <PyParameter name="action_variant" type="str | None" value="None">
+    <PyParameter name="action_variant" type="ButtonVariant | str | None" value="None">
       Primary action button variant.
     </PyParameter>
 

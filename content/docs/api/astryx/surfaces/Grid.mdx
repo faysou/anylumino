@@ -58,12 +58,14 @@ import screenshot from '../../../assets/components/astryx-surfaces-Grid.png';
         gap: int | float = 3,
         row_gap: int | float | None = None,
         column_gap: int | float | None = None,
-        align: str | None = None,
-        justify: str | None = None,
+        align: Align | str | None = None,
+        justify: Align | str | None = None,
         width: int | float | str | None = None,
         height: int | float | str | None = None,
         **props: Any,
     ) -> None:
+        justify = optional_choice(justify, Align, "justify")
+        align = optional_choice(align, Align, "align")
         super().__init__(
             "Grid",
             children,
@@ -109,11 +111,11 @@ import screenshot from '../../../assets/components/astryx-surfaces-Grid.png';
       Column spacing override.
     </PyParameter>
 
-    <PyParameter name="align" type="str | None" value="None">
+    <PyParameter name="align" type="Align | str | None" value="None">
       Vertical item alignment.
     </PyParameter>
 
-    <PyParameter name="justify" type="str | None" value="None">
+    <PyParameter name="justify" type="Align | str | None" value="None">
       Horizontal item alignment.
     </PyParameter>
 

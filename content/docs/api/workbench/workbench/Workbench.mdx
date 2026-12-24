@@ -42,17 +42,17 @@ Build notebook UIs by chatting with a local coding agent.
 
   <PyAttribute name="chat" value="ax.Chat(self.state.messages, placeholder='Describe the UI to build', height='100%')" />
 
-  <PyAttribute name="status" value="ax.StatusDot('Ready', variant='neutral')" />
+  <PyAttribute name="status" value="ax.StatusDot('Ready', variant=ax.StatusVariant.NEUTRAL)" />
 
-  <PyAttribute name="status_text" value="ax.Text('Ready', text_type='supporting')" />
+  <PyAttribute name="status_text" value="ax.Text('Ready', text_type=ax.TextType.SUPPORTING)" />
 
   <PyAttribute name="export_dialog" value="ExportDialog(self.export, self.run_on_turn_loop)" />
 
-  <PyAttribute name="export_button" value="ax.Button('Export', size='sm', disabled=True, callbacks=[lambda _button: self.export_dialog.open_with((self.state.name or 'ui').replace('-', '_'))])" />
+  <PyAttribute name="export_button" value="ax.Button('Export', size=ax.Size.SM, disabled=True, callbacks=[lambda _button: self.export_dialog.open_with((self.state.name or 'ui').replace('-', '_'))])" />
 
   <PyAttribute name="import_dialog" value="ImportDialog(self.import_file, self.run_on_turn_loop)" />
 
-  <PyAttribute name="import_button" value="ax.Button('Import', size='sm', callbacks=[lambda _button: self.import_dialog.open_in_last_folder()])" />
+  <PyAttribute name="import_button" value="ax.Button('Import', size=ax.Size.SM, callbacks=[lambda _button: self.import_dialog.open_in_last_folder()])" />
 
   <PyAttribute name="ui_host" value="al.ScrollBox([self.empty_ui()], height='100%')" />
 
@@ -126,24 +126,24 @@ Build notebook UIs by chatting with a local coding agent.
             SESSION_OWNERS[self.state.name] = self
 
         self.chat = ax.Chat(self.state.messages, placeholder="Describe the UI to build", height="100%")
-        self.status = ax.StatusDot("Ready", variant="neutral")
+        self.status = ax.StatusDot("Ready", variant=ax.StatusVariant.NEUTRAL)
         # Astryx shows a status dot's label only to screen readers, so a caption repeats it
-        self.status_text = ax.Text("Ready", text_type="supporting")
+        self.status_text = ax.Text("Ready", text_type=ax.TextType.SUPPORTING)
         self.export_dialog = ExportDialog(self.export, self.run_on_turn_loop)
         self.export_button = ax.Button(
             "Export",
-            size="sm",
+            size=ax.Size.SM,
             disabled=True,
             # Session names may hold `-`, which an importable module name cannot
             callbacks=[lambda _button: self.export_dialog.open_with((self.state.name or "ui").replace("-", "_"))],
         )
         self.import_dialog = ImportDialog(self.import_file, self.run_on_turn_loop)
         self.import_button = ax.Button(
-            "Import", size="sm", callbacks=[lambda _button: self.import_dialog.open_in_last_folder()]
+            "Import", size=ax.Size.SM, callbacks=[lambda _button: self.import_dialog.open_in_last_folder()]
         )
         header = ax.Stack(
             [
-                ax.Badge(" ".join(filter(None, [self.state.agent, self.state.model, self.state.effort])), variant="info"),
+                ax.Badge(" ".join(filter(None, [self.state.agent, self.state.model, self.state.effort])), variant=ax.BadgeVariant.INFO),
                 ax.Badge(self.state.name or "unsaved"),
                 self.status,
                 self.status_text,
@@ -152,9 +152,9 @@ Build notebook UIs by chatting with a local coding agent.
                 self.export_dialog,
                 self.import_dialog,
             ],
-            direction="horizontal",
+            direction=ax.Orientation.HORIZONTAL,
             gap=2,
-            align="center",
+            align=ax.Align.CENTER,
             height=HEADER_HEIGHT,
             padding=2,
         )
@@ -253,7 +253,7 @@ Build notebook UIs by chatting with a local coding agent.
     ```
   </PySourceCode>
 
-  <PyFunctionReturn type="anylumino.astryx.anylumino.astryx.EmptyState" />
+  <PyFunctionReturn type="ax.EmptyState" />
 </PyFunction>
 
 <PyFunction name="submit" type="(text, context=None) -> None">
@@ -858,7 +858,7 @@ Build notebook UIs by chatting with a local coding agent.
     <PyParameter name="callbacks" type="str" />
   </div>
 
-  <PyFunctionReturn type="type[anylumino.workbench.app.App]" />
+  <PyFunctionReturn type="type[App]" />
 </PyFunction>
 
 <PyFunction name="report_callback_error" type="(name, error) -> None">
@@ -1065,7 +1065,7 @@ Build notebook UIs by chatting with a local coding agent.
         self.running = running
         self.chat.is_streaming = running
         self.status.label = self.status_text.text = "Running" if running else "Ready"
-        self.status.variant = "accent" if running else "neutral"
+        self.status.variant = ax.StatusVariant.ACCENT if running else ax.StatusVariant.NEUTRAL
         self.status.props = {**self.status.props, "isPulsing": running}
     ```
   </PySourceCode>

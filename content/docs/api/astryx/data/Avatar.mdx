@@ -45,9 +45,11 @@ import screenshot from '../../../assets/components/astryx-data-Avatar.png';
         src: str | None = None,
         fallback_src: str | None = None,
         alt: str | None = None,
-        size: str | int | None = None,
+        size: AvatarSize | str | int | None = None,
         **props: Any,
     ) -> None:
+        if not isinstance(size, int):
+            size = optional_choice(size, AvatarSize, "size")
         super().__init__(
             "Avatar",
             label=name,
@@ -80,7 +82,7 @@ import screenshot from '../../../assets/components/astryx-data-Avatar.png';
       Alternative image text.
     </PyParameter>
 
-    <PyParameter name="size" type="str | int | None" value="None">
+    <PyParameter name="size" type="AvatarSize | str | int | None" value="None">
       Named or pixel avatar size.
     </PyParameter>
 

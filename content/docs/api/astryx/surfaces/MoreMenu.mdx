@@ -46,16 +46,18 @@ import screenshot from '../../../assets/components/astryx-surfaces-MoreMenu.png'
         items: Iterable[Any],
         *,
         label: str = "More options",
-        variant: str = "ghost",
+        variant: ButtonVariant | str = "ghost",
         disabled: bool = False,
         callbacks: Iterable[Callable[[ComponentWidget], None]] | None = None,
         action_callbacks: Iterable[Callable[[ComponentWidget, Any], None]]
         | None = None,
-        size: str | None = None,
+        size: Size | str | None = None,
         open: bool = False,
         auto_focus: bool | None = None,
         **props: Any,
     ) -> None:
+        size = optional_choice(size, Size, "size")
+        variant = choice(variant, ButtonVariant, "variant")
         super().__init__(
             "MoreMenu",
             label=label,
@@ -83,7 +85,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-MoreMenu.png'
       Visible or accessible label for the component.
     </PyParameter>
 
-    <PyParameter name="variant" type="str" value="'ghost'">
+    <PyParameter name="variant" type="ButtonVariant | str" value="'ghost'">
       Astryx visual variant.
     </PyParameter>
 
@@ -99,7 +101,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-MoreMenu.png'
       Python callbacks receiving the selected menu value.
     </PyParameter>
 
-    <PyParameter name="size" type="str | None" value="None">
+    <PyParameter name="size" type="Size | str | None" value="None">
       Trigger button size.
     </PyParameter>
 

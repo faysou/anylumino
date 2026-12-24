@@ -60,10 +60,11 @@ import screenshot from '../../../assets/components/astryx-surfaces-Toolbar.png';
         size: Size | str = "sm",
         gap: int | float = 1,
         orientation: Orientation | str | None = None,
-        variant: str | None = None,
+        variant: SectionVariant | str | None = None,
         dividers: Iterable[str] | None = None,
         **props: Any,
     ) -> None:
+        variant = optional_choice(variant, SectionVariant, "variant")
         size = choice(size, Size, "size")
         orientation = optional_choice(orientation, Orientation, "orientation")
         super().__init__(
@@ -103,7 +104,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-Toolbar.png';
       Horizontal or vertical keyboard navigation.
     </PyParameter>
 
-    <PyParameter name="variant" type="str | None" value="None">
+    <PyParameter name="variant" type="SectionVariant | str | None" value="None">
       Toolbar section visual variant.
     </PyParameter>
 

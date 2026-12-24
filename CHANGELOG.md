@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.10.1
+
+This release sends the widget code compressed, about a third of its former size,
+and brings the API reference up to date.
+
+Changed:
+
+- The kernel sends the widget code gzip-compressed, and the page unpacks it with
+  `DecompressionStream`: 3.2 MB instead of 10 MB for Astryx widgets, and 3.5 MB
+  instead of 11.3 MB for all widgets. A browser without `DecompressionStream`
+  shows a load error that says so.
+- The wheel holds the widget code compressed only, so an installed package is
+  about 8 MB smaller.
+- Restart running kernels after upgrading: a 0.10.0 kernel looks for code files
+  that 0.10.1 no longer has.
+
+Fixed:
+
+- The API reference matches the code again and has pages for every public class,
+  and its sidebar lists every module.
+- API pages no longer repeat module names in return types or show
+  reStructuredText roles, and the layout panels describe `fit_content`.
+
 ## 0.10.0
 
 This release makes `ax.Table` send only the rows that change, so a table that

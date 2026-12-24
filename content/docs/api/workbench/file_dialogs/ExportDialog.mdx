@@ -11,7 +11,7 @@ Pick a folder and a name, then call `on_export(path)` with the file in that fold
 
   <PyAttribute name="name" value="ax.TextInput('ui', label='Name')" />
 
-  <PyAttribute name="files" value="ax.Text('', text_type='supporting')" />
+  <PyAttribute name="files" value="ax.Text('', text_type=ax.TextType.SUPPORTING)" />
 </PyAttributes>
 
 ## Functions
@@ -22,7 +22,7 @@ Pick a folder and a name, then call `on_export(path)` with the file in that fold
     def __init__(self, on_export: Callable[[Path], None], run: Callable[[Callable[[], None]], None] = run_now) -> None:
         self.on_export = on_export
         self.name = ax.TextInput("ui", label="Name")
-        self.files = ax.Text("", text_type="supporting")
+        self.files = ax.Text("", text_type=ax.TextType.SUPPORTING)
         super().__init__("Export UI", [self.name, self.files], "Export", run=run)
         self.name.observe(lambda _change: self.browsed(), names="value")
     ```

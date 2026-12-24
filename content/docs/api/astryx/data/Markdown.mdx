@@ -79,9 +79,10 @@ import screenshot from '../../../assets/components/astryx-data-Markdown.png';
         citation_style: CitationStyle | str | None = None,
         content_width: int | float | str | None = None,
         content_align: ContentAlign | str | None = None,
-        autolink: Literal["gfm"] | None = None,
+        autolink: Autolink | str | None = None,
         **props: Any,
     ) -> None:
+        autolink = optional_choice(autolink, Autolink, "autolink")
         display = optional_choice(display, Display, "display")
         density = optional_choice(density, CompactDensity, "density")
         content_align = optional_choice(content_align, ContentAlign, "content_align")
@@ -142,7 +143,7 @@ import screenshot from '../../../assets/components/astryx-data-Markdown.png';
       Prose alignment inside the available width.
     </PyParameter>
 
-    <PyParameter name="autolink" type="Literal['gfm'] | None" value="None">
+    <PyParameter name="autolink" type="Autolink | str | None" value="None">
       Optional GFM bare-link handling.
     </PyParameter>
 

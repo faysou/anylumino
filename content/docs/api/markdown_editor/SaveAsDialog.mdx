@@ -1,0 +1,108 @@
+---
+title: "SaveAsDialog"
+---
+
+Pick a folder and a name, then call `on_save_as(path)` with the file in that folder.
+
+## Attributes
+
+<PyAttributes>
+  <PyAttribute name="on_save_as" value="on_save_as" />
+
+  <PyAttribute name="name" value="ax.TextInput('', label='Name')" />
+
+  <PyAttribute name="files" value="ax.Text('', text_type=ax.TextType.SUPPORTING)" />
+</PyAttributes>
+
+## Functions
+
+<PyFunction name="__init__" type="(on_save_as) -> None" kind="constructor">
+  <PySourceCode>
+    ```python
+    def __init__(self, on_save_as: Callable[[Path], None]) -> None:
+        self.on_save_as = on_save_as
+        self.name = ax.TextInput("", label="Name")
+        self.files = ax.Text("", text_type=ax.TextType.SUPPORTING)
+        super().__init__("Save Markdown as", [self.name, self.files], "Save", suffix=MARKDOWN_SUFFIX)
+        self.name.observe(lambda _change: self.browsed(), names="value")
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="on_save_as" type="Callable[[Path], None]" />
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
+<PyFunction name="open_with" type="(path) -> None">
+  Show the dialog in the folder of `path` with its name filled in.
+
+  <PySourceCode>
+    ```python
+    def open_with(self, path: Path) -> None:
+        """Show the dialog in the folder of ``path`` with its name filled in."""
+        self.name.value = path.name
+        self.run(lambda: self.browse(path.parent))
+        self.show()
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="path" type="Path" />
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
+<PyFunction name="chosen" type="() -> str">
+  <PySourceCode>
+    ```python
+    def chosen(self) -> str:
+        name = self.name.value.strip()
+        return name if not name or Path(name).suffix else f"{name}{MARKDOWN_SUFFIX}"
+    ```
+  </PySourceCode>
+
+  <PyFunctionReturn type="str" />
+</PyFunction>
+
+<PyFunction name="browsed" type="() -> None">
+  <PySourceCode>
+    ```python
+    def browsed(self) -> None:
+        name = self.chosen()
+        self.files.text = f"Writes {name} here, replacing an existing file." if name else "Enter a file name."
+        self.confirm.disabled = not name
+    ```
+  </PySourceCode>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
+<PyFunction name="pick" type="(path) -> None">
+  <PySourceCode>
+    ```python
+    def pick(self, path: Path) -> None:
+        self.name.value = path.name
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="path" type="Path" />
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
+<PyFunction name="finish" type="() -> None">
+  <PySourceCode>
+    ```python
+    def finish(self) -> None:
+        self.hide()
+        self.on_save_as(self.folder / self.chosen())
+    ```
+  </PySourceCode>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>

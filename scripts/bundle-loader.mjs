@@ -11,17 +11,18 @@ export const BUNDLE_PUSH_WAIT_MS = 500;
 // widgets load a small loader instead: a page imports the bundle once, from the
 // `anylumino-bundle` message that the first widget of a kernel sends unasked
 // (`SharedBundleWidget`), so it arrives while cells still run, or else from the
-// answer to the first widget's request. The module is kept on `globalThis` under
-// a key that changes with the bundle content, so every later widget reuses it. A
-// load that fails or gets no code in time clears the key, so the next widget
-// asks again, and every widget waiting on it shows the failure. A bundle that
-// exports `initialize` runs it once for every widget, after whichever load
-// succeeds, with the messages the widget received before it, or before the
-// load it started failed.
+// answer to the first widget's request. The message carries the code as one
+// gzip buffer. The module is kept on `globalThis` under a key that changes with
+// the bundle content, so every later widget reuses it. A load that fails or gets
+// no code in time clears the key, so the next widget asks again, and every widget
+// waiting on it shows the failure. A bundle that exports `initialize` runs it
+// once for every widget, after whichever load succeeds, with the messages the
+// widget received before it, or before the load it started failed.
 export function loaderSource(outfile, code, { timeoutMs = BUNDLE_TIMEOUT_MS, pushWaitMs = BUNDLE_PUSH_WAIT_MS } = {}) {
   const hash = createHash("sha256").update(code).digest("hex").slice(0, 16);
-  const key = JSON.stringify(`anylumino:${basename(outfile)}:${hash}`);
-  const waitingKey = JSON.stringify(`anylumino:${basename(outfile)}:${hash}:waiting`);
+  // The keys name the wire format, as a page can also hold loaders that expect the code as text.
+  const key = JSON.stringify(`anylumino:${basename(outfile)}.gz:${hash}`);
+  const waitingKey = JSON.stringify(`anylumino:${basename(outfile)}.gz:${hash}:waiting`);
   return `const key = Symbol.for(${key});
 // Initializers of the widgets whose bundle has not loaded yet.
 const waiting = (globalThis[Symbol.for(${waitingKey})] ??= new Set());
@@ -34,6 +35,25 @@ function stopListening(model, callback) {
   }
 }
 
+async function importBundle(compressed) {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("this browser has no DecompressionStream to unpack the widget code; use a current browser");
+  }
+  let code;
+  try {
+    const stream = new Response(compressed).body.pipeThrough(new DecompressionStream("gzip"));
+    code = await new Response(stream).text();
+  } catch {
+    throw new Error("the widget code arrived missing or incomplete");
+  }
+  const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+  try {
+    return (await import(url)).default;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function sharedLoad(model) {
   const shared = {};
   shared.module = new Promise((resolve, reject) => {
@@ -43,12 +63,11 @@ function sharedLoad(model) {
       shared.receive = null;
       reject(new Error("the kernel did not send the widget code within ${timeoutMs / 1000} s"));
     }, ${timeoutMs});
-    shared.receive = (code) => {
+    shared.receive = (compressed) => {
       clearTimeout(request);
       clearTimeout(timer);
       shared.receive = null;
-      const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
-      import(url).then((module) => resolve(module.default), reject).finally(() => URL.revokeObjectURL(url));
+      importBundle(compressed).then(resolve, reject);
     };
   }).catch((error) => {
     delete globalThis[key];
@@ -66,9 +85,9 @@ function sharedLoad(model) {
 // message that Python sends unasked.
 function load(model) {
   const shared = (globalThis[key] ??= sharedLoad(model));
-  const onMessage = (content) => {
+  const onMessage = (content, buffers) => {
     if (content?.type === "anylumino-bundle") {
-      shared.receive?.(content.code);
+      shared.receive?.(buffers?.[0]);
     }
   };
   model.on("msg:custom", onMessage);

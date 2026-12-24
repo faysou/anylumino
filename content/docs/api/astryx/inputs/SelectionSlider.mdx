@@ -37,10 +37,11 @@ import screenshot from '../../../assets/components/astryx-inputs-SelectionSlider
         label_width: int | float | str | None = None,
         marks: bool = False,
         disabled: bool = False,
-        value_display: str | None = None,
+        value_display: ValueDisplay | str | None = None,
         description: str | None = None,
         **props: Any,
     ) -> None:
+        value_display = optional_choice(value_display, ValueDisplay, "value_display")
         label_position = choice(label_position, LabelPosition, "label_position")
         records = _option_records(items)
         if value is None and records:
@@ -97,7 +98,7 @@ import screenshot from '../../../assets/components/astryx-inputs-SelectionSlider
       Whether the component should render disabled.
     </PyParameter>
 
-    <PyParameter name="value_display" type="str | None" value="None">
+    <PyParameter name="value_display" type="ValueDisplay | str | None" value="None">
       Tooltip, text, or hidden value presentation.
     </PyParameter>
 

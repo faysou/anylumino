@@ -181,7 +181,7 @@ class Tabulator(ActivationCallbacks, SharedBundleWidget):
     """
 
     _esm = static_asset("tabulator/tabulator_widget.loader.js")
-    _bundle = static_asset("tabulator/tabulator_widget.bundle.js")
+    _bundle = static_asset("tabulator/tabulator_widget.bundle.js.gz")
     _css = static_asset("tabulator/tabulator_widget.bundle.css")
 
     columns = t.List(t.Any(), default_value=[]).tag(sync=True, to_json=lambda value, _widget: _wire(value))

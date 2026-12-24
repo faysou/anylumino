@@ -651,7 +651,7 @@ class TabPanel(LayoutWidget):
     """
 
     _esm = static_asset("layout/tab_panel.loader.js")
-    _bundle = static_asset("layout/tab_panel.bundle.js")
+    _bundle = static_asset("layout/tab_panel.bundle.js.gz")
     _css = static_asset("layout/tab_panel.bundle.css")
     _title_prefix = "Tab"
 
@@ -776,6 +776,9 @@ class BoxPanel(LayoutWidget):
         Explicit horizontal or vertical overflow controls.
     child_min_width, child_min_height : int, float, str, or None
         Minimum child sizes used when scrolling is enabled.
+    fit_content : bool, default False
+        Whether the panel height follows its children's content, with a 160 pixel
+        minimum, instead of ``height``.
 
     Notes
     -----
@@ -787,7 +790,7 @@ class BoxPanel(LayoutWidget):
     """
 
     _esm = static_asset("layout/layout_panel.loader.js")
-    _bundle = static_asset("layout/layout_panel.bundle.js")
+    _bundle = static_asset("layout/layout_panel.bundle.js.gz")
     _css = static_asset("layout/layout_panel.bundle.css")
 
     _child_settings = {"stretches": lambda _stretches: 0}
@@ -874,6 +877,9 @@ class HBox(BoxPanel):
         Explicit horizontal or vertical overflow controls.
     child_min_width, child_min_height : int, float, str, or None
         Minimum child sizes used when scrolling is enabled.
+    fit_content : bool, default False
+        Whether the panel height follows its children's content, with a 160 pixel
+        minimum, instead of ``height``.
     """
 
     def __init__(
@@ -946,6 +952,9 @@ class VBox(BoxPanel):
         Explicit horizontal or vertical overflow controls.
     child_min_width, child_min_height : int, float, str, or None
         Minimum child sizes used when scrolling is enabled.
+    fit_content : bool, default False
+        Whether the panel height follows its children's content, with a 160 pixel
+        minimum, instead of ``height``.
     """
 
     def __init__(
@@ -1018,6 +1027,9 @@ class ScrollBox(VBox):
         Explicit horizontal or vertical overflow controls.
     child_min_width, child_min_height : int, float, str, or None
         Minimum child sizes used when scrolling is enabled.
+    fit_content : bool, default False
+        Whether the panel height follows its children's content, with a 160 pixel
+        minimum, instead of ``height``.
     """
 
     def __init__(
@@ -1100,7 +1112,7 @@ class SplitPanel(LayoutWidget):
     """
 
     _esm = static_asset("layout/layout_panel.loader.js")
-    _bundle = static_asset("layout/layout_panel.bundle.js")
+    _bundle = static_asset("layout/layout_panel.bundle.js.gz")
     _css = static_asset("layout/layout_panel.bundle.css")
 
     _child_settings = {"sizes": _mean_size}
@@ -1169,10 +1181,13 @@ class DockPanel(LayoutWidget):
         Widget height.
     resizable : bool, default True
         Whether the dock panel gets a notebook resize handle.
+    fit_content : bool, default False
+        Whether the panel height follows its children's content, with a 160 pixel
+        minimum, instead of ``height``.
     """
 
     _esm = static_asset("layout/layout_panel.loader.js")
-    _bundle = static_asset("layout/layout_panel.bundle.js")
+    _bundle = static_asset("layout/layout_panel.bundle.js.gz")
     _css = static_asset("layout/layout_panel.bundle.css")
 
     layout_kind = t.Unicode("dock").tag(sync=True)
@@ -1221,10 +1236,13 @@ class AccordionPanel(LayoutWidget):
         Widget height.
     resizable : bool, default True
         Whether the accordion gets a notebook resize handle.
+    fit_content : bool, default False
+        Whether the panel height follows its children's content, with a 160 pixel
+        minimum, instead of ``height``.
     """
 
     _esm = static_asset("layout/layout_panel.loader.js")
-    _bundle = static_asset("layout/layout_panel.bundle.js")
+    _bundle = static_asset("layout/layout_panel.bundle.js.gz")
     _css = static_asset("layout/layout_panel.bundle.css")
 
     layout_kind = t.Unicode("accordion").tag(sync=True)
@@ -1268,10 +1286,13 @@ class StackedPanel(LayoutWidget):
         Widget height.
     resizable : bool, default True
         Whether the panel gets a notebook resize handle.
+    fit_content : bool, default False
+        Whether the panel height follows its children's content, with a 160 pixel
+        minimum, instead of ``height``.
     """
 
     _esm = static_asset("layout/layout_panel.loader.js")
-    _bundle = static_asset("layout/layout_panel.bundle.js")
+    _bundle = static_asset("layout/layout_panel.bundle.js.gz")
     _css = static_asset("layout/layout_panel.bundle.css")
 
     layout_kind = t.Unicode("stacked").tag(sync=True)
@@ -1341,10 +1362,13 @@ class GridPanel(LayoutWidget):
         Widget height.
     resizable : bool, default True
         Whether the grid gets a notebook resize handle.
+    fit_content : bool, default False
+        Whether the panel height follows its children's content, with a 160 pixel
+        minimum, instead of ``height``.
     """
 
     _esm = static_asset("layout/layout_panel.loader.js")
-    _bundle = static_asset("layout/layout_panel.bundle.js")
+    _bundle = static_asset("layout/layout_panel.bundle.js.gz")
     _css = static_asset("layout/layout_panel.bundle.css")
 
     _child_settings = {"areas": lambda _areas: {}}
@@ -1421,10 +1445,13 @@ class ResponsivePanel(LayoutWidget):
         Widget height.
     resizable : bool, default True
         Whether the panel gets a notebook resize handle.
+    fit_content : bool, default False
+        Whether the panel height follows its children's content, with a 160 pixel
+        minimum, instead of ``height``.
     """
 
     _esm = static_asset("layout/layout_panel.loader.js")
-    _bundle = static_asset("layout/layout_panel.bundle.js")
+    _bundle = static_asset("layout/layout_panel.bundle.js.gz")
     _css = static_asset("layout/layout_panel.bundle.css")
 
     layout_kind = t.Unicode("responsive").tag(sync=True)
@@ -1467,7 +1494,7 @@ class ResponsivePanel(LayoutWidget):
 
 class _ActionWidget(ActivationCallbacks, SharedBundleWidget):
     _esm = static_asset("layout/action_panel.loader.js")
-    _bundle = static_asset("layout/action_panel.bundle.js")
+    _bundle = static_asset("layout/action_panel.bundle.js.gz")
     _css = static_asset("layout/action_panel.bundle.css")
 
     action_kind = t.Enum(ACTION_KINDS).tag(sync=True)

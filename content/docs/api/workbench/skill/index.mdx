@@ -73,7 +73,7 @@ built-in ones.
         <PyParameter name="folder" type="str | Path" />
       </div>
 
-      <PyFunctionReturn type="anylumino.workbench.skill.Skill" />
+      <PyFunctionReturn type="Skill" />
     </PyFunction>
 
     <PyFunction name="skill_components" type="(path) -> tuple[Component, ...]">
@@ -106,7 +106,7 @@ built-in ones.
         <PyParameter name="path" type="Path" />
       </div>
 
-      <PyFunctionReturn type="tuple[anylumino.workbench.catalog.Component, ...]" />
+      <PyFunctionReturn type="tuple[Component, ...]" />
     </PyFunction>
 
     <PyFunction name="write_plugin" type="(skills, directory) -> Path">
@@ -138,7 +138,7 @@ built-in ones.
         <PyParameter name="directory" type="Path" />
       </div>
 
-      <PyFunctionReturn type="pathlib.Path" />
+      <PyFunctionReturn type="Path" />
     </PyFunction>
 
     <PyFunction name="files" type="() -> dict[str, str]">

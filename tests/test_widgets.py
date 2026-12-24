@@ -1,4 +1,6 @@
 import asyncio
+import gzip
+import hashlib
 import importlib
 import inspect
 import re
@@ -463,11 +465,11 @@ def test_widget_frontend_assets_are_lazy_paths() -> None:
     assert _asset_path(TabPanel._esm).parent.name == "layout"
     assert _asset_path(TextWidget._esm).parent.name == "layout"
     assert _asset_path(DatePicker._esm).name == "native_control_widget.loader.js"
-    assert _asset_path(DatePicker._bundle).name == "native_control_widget.bundle.js"
+    assert _asset_path(DatePicker._bundle).name == "native_control_widget.bundle.js.gz"
     assert _asset_path(DatePicker._esm).parent.name == "controls"
     assert _asset_path(DatePicker._css).name == "native_control_widget.css"
     assert _asset_path(ax.Widget._esm).name == "astryx_widget.loader.js"
-    assert _asset_path(ax.Widget._bundle).name == "astryx_widget.bundle.js"
+    assert _asset_path(ax.Widget._bundle).name == "astryx_widget.bundle.js.gz"
     assert _asset_path(ax.Widget._esm).parent.name == "astryx"
     assert _asset_path(ax.Widget._css).name == "astryx_widget.bundle.css"
 
@@ -1806,11 +1808,7 @@ def test_every_frontend_message_type_has_a_python_handler() -> None:
         "submit",  # astryx Chat
     }
     static_dir = Path(static_asset("astryx/astryx_widget.js")).parent.parent
-    sources = [
-        path
-        for path in static_dir.rglob("*")
-        if path.suffix in {".js", ".mjs"} and not path.name.endswith(".bundle.js")
-    ]
+    sources = [path for path in static_dir.rglob("*") if path.suffix in {".js", ".mjs"}]
     assert sources, "no frontend sources found"
 
     sent = set()
@@ -2431,12 +2429,12 @@ def test_docstring_example_builds_its_class(prefix: str, name: str) -> None:
 def test_the_first_widget_of_a_bundle_sends_it_unasked(monkeypatch: pytest.MonkeyPatch) -> None:
     sent: list[dict] = []
     monkeypatch.setattr(common, "_sent_bundles", set())
-    monkeypatch.setattr(ax.Text, "send", lambda _widget, content, buffers=None: sent.append(content))
+    monkeypatch.setattr(ax.Text, "send", lambda _widget, content, buffers=None: sent.append((content, buffers)))
 
     ax.Text("first")
     ax.Text("second")
 
-    assert sent == [{"type": "anylumino-bundle", "code": _asset_path(ax.Text._bundle).read_text(encoding="utf-8")}]
+    assert sent == [({"type": "anylumino-bundle"}, [_asset_path(ax.Text._bundle).read_bytes()])]
 
 
 @pytest.mark.parametrize(("in_notebook", "unasked"), [(True, 0), (False, 1)], ids=["marimo", "marimo-imported"])
@@ -2461,13 +2459,16 @@ def test_shared_bundle_widgets_send_their_bundle_on_request(
 ) -> None:
     widget = widget_type("Run") if widget_type is ax.Text else widget_type()
     sent: list[dict] = []
-    monkeypatch.setattr(widget, "send", sent.append)
+    monkeypatch.setattr(widget, "send", lambda content, buffers: sent.append((content, buffers)))
 
     widget._send_bundle(widget, {"type": "search"}, None)
     widget._send_bundle(widget, {"type": "anylumino-bundle"}, None)
 
-    assert sent == [{"type": "anylumino-bundle", "code": _asset_path(widget_type._bundle).read_text(encoding="utf-8")}]
-    assert "anylumino-bundle" in _asset_path(widget_type._esm).read_text(encoding="utf-8")
+    compressed = _asset_path(widget_type._bundle).read_bytes()
+    assert sent == [({"type": "anylumino-bundle"}, [compressed])]
+    # The loader names the code it was built with, so a stale compressed file fails here.
+    loader = _asset_path(widget_type._esm).read_text(encoding="utf-8")
+    assert f":{hashlib.sha256(gzip.decompress(compressed)).hexdigest()[:16]}" in loader
 
 
 @pytest.mark.parametrize(
@@ -2495,7 +2496,7 @@ def test_astryx_inputs_hide_their_label_through_astryx(build) -> None:
 def test_astryx_bundled_themes_ship_their_css_and_built_theme(theme: str) -> None:
     widget = ax.Theme([ax.Button("Run")], brand=ax.BuiltTheme(theme))
     stylesheet = _asset_path(ax.Widget._css).read_text(encoding="utf-8")
-    bundle = _asset_path(ax.Widget._bundle).read_text(encoding="utf-8")
+    bundle = gzip.decompress(_asset_path(ax.Widget._bundle).read_bytes()).decode("utf-8")
 
     assert widget.brand == {"name": theme.value, "built": True, "tokens": {}, "css": "", "components": {}}
     assert f"data-astryx-theme={theme.value}]" in stylesheet or f'data-astryx-theme="{theme.value}"]' in stylesheet

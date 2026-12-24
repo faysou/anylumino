@@ -21,7 +21,7 @@ class _NativeControlWidget(ActivationCallbacks, SharedBundleWidget):
     """
 
     _esm = static_asset("controls/native_control_widget.loader.js")
-    _bundle = static_asset("controls/native_control_widget.bundle.js")
+    _bundle = static_asset("controls/native_control_widget.bundle.js.gz")
     _css = static_asset("controls/native_control_widget.css")
 
     control_family = t.Unicode("native").tag(sync=True)

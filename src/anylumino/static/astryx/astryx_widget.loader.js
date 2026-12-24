@@ -1,12 +1,31 @@
-const key = Symbol.for("anylumino:astryx_widget.bundle.js:03003d09c82114c4");
+const key = Symbol.for("anylumino:astryx_widget.bundle.js.gz:03003d09c82114c4");
 // Initializers of the widgets whose bundle has not loaded yet.
-const waiting = (globalThis[Symbol.for("anylumino:astryx_widget.bundle.js:03003d09c82114c4:waiting")] ??= new Set());
+const waiting = (globalThis[Symbol.for("anylumino:astryx_widget.bundle.js.gz:03003d09c82114c4:waiting")] ??= new Set());
 
 function stopListening(model, callback) {
   try {
     model.off("msg:custom", callback);
   } catch {
     model.off("msg:custom", callback, null);
+  }
+}
+
+async function importBundle(compressed) {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("this browser has no DecompressionStream to unpack the widget code; use a current browser");
+  }
+  let code;
+  try {
+    const stream = new Response(compressed).body.pipeThrough(new DecompressionStream("gzip"));
+    code = await new Response(stream).text();
+  } catch {
+    throw new Error("the widget code arrived missing or incomplete");
+  }
+  const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+  try {
+    return (await import(url)).default;
+  } finally {
+    URL.revokeObjectURL(url);
   }
 }
 
@@ -19,12 +38,11 @@ function sharedLoad(model) {
       shared.receive = null;
       reject(new Error("the kernel did not send the widget code within 10 s"));
     }, 10000);
-    shared.receive = (code) => {
+    shared.receive = (compressed) => {
       clearTimeout(request);
       clearTimeout(timer);
       shared.receive = null;
-      const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
-      import(url).then((module) => resolve(module.default), reject).finally(() => URL.revokeObjectURL(url));
+      importBundle(compressed).then(resolve, reject);
     };
   }).catch((error) => {
     delete globalThis[key];
@@ -42,9 +60,9 @@ function sharedLoad(model) {
 // message that Python sends unasked.
 function load(model) {
   const shared = (globalThis[key] ??= sharedLoad(model));
-  const onMessage = (content) => {
+  const onMessage = (content, buffers) => {
     if (content?.type === "anylumino-bundle") {
-      shared.receive?.(content.code);
+      shared.receive?.(buffers?.[0]);
     }
   };
   model.on("msg:custom", onMessage);

@@ -110,7 +110,10 @@ import screenshot from '../../assets/components/layout-HBox.png';
       Minimum child sizes used when scrolling is enabled.
     </PyParameter>
 
-    <PyParameter name="fit_content" type="bool" value="False" />
+    <PyParameter name="fit_content" type="bool" value="False">
+      Whether the panel height follows its children's content, with a 160 pixel
+      minimum, instead of `height`.
+    </PyParameter>
   </div>
 
   <PyFunctionReturn type="None" />

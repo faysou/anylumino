@@ -20,7 +20,7 @@ Named workbench sessions saved as JSON under `~/.anylumino/sessions/`.
         ```
       </PySourceCode>
 
-      <PyFunctionReturn type="pathlib.Path" />
+      <PyFunctionReturn type="Path" />
     </PyFunction>
 
     <PyFunction name="session_path" type="(name) -> Path">
@@ -41,7 +41,7 @@ Named workbench sessions saved as JSON under `~/.anylumino/sessions/`.
         <PyParameter name="name" type="str" />
       </div>
 
-      <PyFunctionReturn type="pathlib.Path" />
+      <PyFunctionReturn type="Path" />
     </PyFunction>
 
     <PyFunction name="save" type="(state) -> Path">
@@ -66,7 +66,7 @@ Named workbench sessions saved as JSON under `~/.anylumino/sessions/`.
         <PyParameter name="state" type="SessionState" />
       </div>
 
-      <PyFunctionReturn type="pathlib.Path" />
+      <PyFunctionReturn type="Path" />
     </PyFunction>
 
     <PyFunction name="load" type="(name) -> SessionState | None">
@@ -88,7 +88,7 @@ Named workbench sessions saved as JSON under `~/.anylumino/sessions/`.
         <PyParameter name="name" type="str" />
       </div>
 
-      <PyFunctionReturn type="anylumino.workbench.session.SessionState | None" />
+      <PyFunctionReturn type="SessionState | None" />
     </PyFunction>
   </Tab>
 </Tabs>

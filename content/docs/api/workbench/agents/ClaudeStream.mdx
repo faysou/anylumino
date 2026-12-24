@@ -64,7 +64,7 @@ Turn `claude -p --output-format stream-json` lines into events.
     <PyParameter name="line" type="str" />
   </div>
 
-  <PyFunctionReturn type="list[anylumino.workbench.agents.Event]" />
+  <PyFunctionReturn type="list[Event]" />
 </PyFunction>
 
 <PyFunction name="stream_event" type="(event) -> list[Event]">
@@ -88,5 +88,5 @@ Turn `claude -p --output-format stream-json` lines into events.
     <PyParameter name="event" type="dict[str, Any]" />
   </div>
 
-  <PyFunctionReturn type="list[anylumino.workbench.agents.Event]" />
+  <PyFunctionReturn type="list[Event]" />
 </PyFunction>

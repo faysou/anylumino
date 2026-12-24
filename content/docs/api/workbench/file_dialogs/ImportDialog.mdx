@@ -11,7 +11,7 @@ Pick an exported `.py` file, then call `on_import(path)`.
 
   <PyAttribute name="chosen" type="Path | None" value="None" />
 
-  <PyAttribute name="files" value="ax.Text('', text_type='supporting')" />
+  <PyAttribute name="files" value="ax.Text('', text_type=ax.TextType.SUPPORTING)" />
 </PyAttributes>
 
 ## Functions
@@ -22,7 +22,7 @@ Pick an exported `.py` file, then call `on_import(path)`.
     def __init__(self, on_import: Callable[[Path], None], run: Callable[[Callable[[], None]], None] = run_now) -> None:
         self.on_import = on_import
         self.chosen: Path | None = None
-        self.files = ax.Text("", text_type="supporting")
+        self.files = ax.Text("", text_type=ax.TextType.SUPPORTING)
         super().__init__("Import UI", [self.files], "Import", suffix=".py", run=run)
     ```
   </PySourceCode>

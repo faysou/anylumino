@@ -26,11 +26,13 @@ import screenshot from '../../assets/components/layout-TabPanel.png';
   <PyAttribute name="tab_placement" value="t.Enum(tuple(TabPlacement), default_value=TabPlacement.TOP).tag(sync=True)" />
 
   <PyAttribute name="tabs_movable" value="t.Bool(False).tag(sync=True)" />
+
+  <PyAttribute name="tabs_closable" value="t.Bool(False).tag(sync=True)" />
 </PyAttributes>
 
 ## Functions
 
-<PyFunction name="__init__" type="(widgets=None, *, titles=None, keys=None, selected_index=0, tab_placement='top', tabs_movable=False, width='100%', height=420, resizable=True, fit_content=False) -> None" kind="constructor">
+<PyFunction name="__init__" type="(widgets=None, *, titles=None, keys=None, selected_index=0, tab_placement='top', tabs_movable=False, tabs_closable=False, width='100%', height=420, resizable=True, fit_content=False) -> None" kind="constructor">
   <PySourceCode>
     ```python
     def __init__(
@@ -42,12 +44,14 @@ import screenshot from '../../assets/components/layout-TabPanel.png';
         selected_index: int = 0,
         tab_placement: TabPlacement | str = "top",
         tabs_movable: bool = False,
+        tabs_closable: bool = False,
         width: int | float | str | None = "100%",
         height: int | float | str | None = 420,
         resizable: bool = True,
         fit_content: bool = False,
     ) -> None:
         tab_placement = choice(tab_placement, TabPlacement, "tab_placement")
+        self._tab_close_callbacks: list[Callable[[TabPanel, str], None]] = []
         self._init_composed(
             widgets,
             titles,
@@ -59,6 +63,7 @@ import screenshot from '../../assets/components/layout-TabPanel.png';
             selected_index=selected_index,
             tab_placement=tab_placement,
             tabs_movable=tabs_movable,
+            tabs_closable=tabs_closable,
         )
     ```
   </PySourceCode>
@@ -94,6 +99,14 @@ import screenshot from '../../assets/components/layout-TabPanel.png';
       `selected_key` keeps naming the visible child.
     </PyParameter>
 
+    <PyParameter name="tabs_closable" type="bool" value="False">
+      Whether each tab shows a close button. Clicking it calls the
+      callbacks registered with `on_tab_close` with the panel and the
+      tab's key, and they decide whether to remove the tab, for example
+      after asking to save. With no callback registered, the tab is
+      removed.
+    </PyParameter>
+
     <PyParameter name="width" type="int | float | str | None" value="'100%'">
       Widget width. Numbers above 1 are pixels, numbers between 0 and 1 are
       percentages, and strings are passed through as CSS sizes.
@@ -112,6 +125,31 @@ import screenshot from '../../assets/components/layout-TabPanel.png';
       Whether the panel height follows the tab bar and the selected tab's
       content, with a 180 pixel minimum, instead of `height`.
     </PyParameter>
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
+<PyFunction name="on_tab_close" type="(callback, remove=False) -> None">
+  Register or unregister a callback receiving the panel and the key of a tab whose close button was clicked.
+
+  <PySourceCode>
+    ```python
+    def on_tab_close(self, callback: Callable[[TabPanel, str], None], remove: bool = False) -> None:
+        """Register or unregister a callback receiving the panel and the key of a tab whose close button was clicked."""
+        if remove:
+            self._tab_close_callbacks = [item for item in self._tab_close_callbacks if item is not callback]
+
+            return
+
+        self._tab_close_callbacks.append(callback)
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="callback" type="Callable[[TabPanel, str], None]" />
+
+    <PyParameter name="remove" type="bool" value="False" />
   </div>
 
   <PyFunctionReturn type="None" />

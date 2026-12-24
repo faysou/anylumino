@@ -90,6 +90,9 @@ al.Tabulator(
 
         self._index = index
         self._revision = 0
+        # Rows and their revision change together with the messages that carry
+        # them, also when a background thread changes the table.
+        self._lock = RLock()
         self._load(data)
         self._init_callbacks()
         self._select_callbacks: list[SelectCallback] = []
@@ -169,6 +172,7 @@ al.Tabulator(
 
   <PySourceCode>
     ```python
+    @_holding_lock
     def update_rows(self, rows: Iterable[Mapping[str, Any]]) -> None:
         """Update existing rows by index value, merging the given fields.
 
@@ -209,6 +213,7 @@ al.Tabulator(
 
   <PySourceCode>
     ```python
+    @_holding_lock
     def add_rows(self, rows: Any, *, top: bool = False) -> None:
         """Append rows, or prepend them with ``top=True``.
 
@@ -247,6 +252,7 @@ al.Tabulator(
 
   <PySourceCode>
     ```python
+    @_holding_lock
     def upsert_rows(self, rows: Iterable[Mapping[str, Any]]) -> None:
         """Update rows whose index value exists and append the others.
 
@@ -282,6 +288,7 @@ al.Tabulator(
 
   <PySourceCode>
     ```python
+    @_holding_lock
     def delete_rows(self, ids: Iterable[Any]) -> None:
         """Delete rows by index value and drop them from ``selected``.
 

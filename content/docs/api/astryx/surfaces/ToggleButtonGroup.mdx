@@ -34,11 +34,13 @@ import screenshot from '../../../assets/components/astryx-surfaces-ToggleButtonG
         *,
         label: str,
         selection_mode: SelectionMode | str = "single",
-        orientation: str = "horizontal",
-        size: str | None = None,
+        orientation: Orientation | str = "horizontal",
+        size: Size | str | None = None,
         disabled: bool = False,
         **props: Any,
     ) -> None:
+        size = optional_choice(size, Size, "size")
+        orientation = choice(orientation, Orientation, "orientation")
         selection_mode = choice(selection_mode, SelectionMode, "selection_mode")
         if selection_mode not in {"single", "multiple"}:
             msg = "selection_mode must be 'single' or 'multiple'"
@@ -94,11 +96,11 @@ import screenshot from '../../../assets/components/astryx-surfaces-ToggleButtonG
       independent selections.
     </PyParameter>
 
-    <PyParameter name="orientation" type="str" value="'horizontal'">
+    <PyParameter name="orientation" type="Orientation | str" value="'horizontal'">
       Horizontal or vertical button layout.
     </PyParameter>
 
-    <PyParameter name="size" type="str | None" value="None">
+    <PyParameter name="size" type="Size | str | None" value="None">
       Default size inherited by every toggle button.
     </PyParameter>
 

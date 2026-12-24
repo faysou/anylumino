@@ -86,8 +86,11 @@ class LazyStaticAsset:
         self._path = path
 
     def __str__(self) -> str:
+        return self.read_bytes().decode("utf-8")
+
+    def read_bytes(self) -> bytes:
         try:
-            return self._path.read_text(encoding="utf-8")
+            return self._path.read_bytes()
         except FileNotFoundError as exc:
             msg = f"anylumino static asset is missing: {self._path}. Run `npm run build`."
             raise FileNotFoundError(msg) from exc
@@ -116,7 +119,8 @@ class SharedBundleWidget(anywidget.AnyWidget):
     in an ``anylumino-bundle`` message, so widgets render while cells still run;
     a page that misses that message, such as a reloaded one, requests the bundle.
     In marimo every page requests it.
-    Subclasses set ``_esm`` to the loader and ``_bundle`` to the bundle it loads.
+    Subclasses set ``_esm`` to the loader and ``_bundle`` to the gzip file of the
+    bundle it loads, which travels compressed.
     """
 
     _bundle: Path | LazyStaticAsset
@@ -137,9 +141,7 @@ class SharedBundleWidget(anywidget.AnyWidget):
             self._send_bundle_code()
 
     def _send_bundle_code(self) -> None:
-        bundle = self._bundle
-        code = bundle.read_text(encoding="utf-8") if isinstance(bundle, Path) else str(bundle)
-        self.send({"type": BUNDLE_REQUEST, "code": code})
+        self.send({"type": BUNDLE_REQUEST}, buffers=[self._bundle.read_bytes()])
 
 
 def _in_marimo_notebook() -> bool:

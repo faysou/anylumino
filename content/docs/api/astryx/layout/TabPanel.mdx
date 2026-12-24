@@ -37,14 +37,16 @@ import screenshot from '../../../assets/components/astryx-layout-TabPanel.png';
         titles: TitleInput = None,
         keys: Iterable[str] | None = None,
         selected_index: int = 0,
-        size: str | None = None,
-        layout: str | None = None,
+        size: Size | str | None = None,
+        layout: TabLayout | str | None = None,
         divider: bool | None = None,
         gap: int | float = 2,
         width: int | float | str | None = None,
         height: int | float | str | None = None,
         **props: Any,
     ) -> None:
+        layout = optional_choice(layout, TabLayout, "layout")
+        size = optional_choice(size, Size, "size")
         super().__init__(
             "TabPanel",
             children,
@@ -82,11 +84,11 @@ import screenshot from '../../../assets/components/astryx-layout-TabPanel.png';
       Initially selected tab index.
     </PyParameter>
 
-    <PyParameter name="size" type="str | None" value="None">
+    <PyParameter name="size" type="Size | str | None" value="None">
       Tab size, `"sm"`, `"md"`, or `"lg"`.
     </PyParameter>
 
-    <PyParameter name="layout" type="str | None" value="None">
+    <PyParameter name="layout" type="TabLayout | str | None" value="None">
       `"hug"` or `"fill"` tab layout.
     </PyParameter>
 

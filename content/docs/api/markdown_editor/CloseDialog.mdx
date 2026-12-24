@@ -1,0 +1,90 @@
+---
+title: "CloseDialog"
+---
+
+Ask what to do with the unsaved changes of a tab being closed.
+
+## Attributes
+
+<PyAttributes>
+  <PyAttribute name="key" type="str | None" value="None" />
+
+  <PyAttribute name="message" value="ax.Text('')" />
+
+  <PyAttribute name="props" value="{**self.props, 'width': 480}" />
+</PyAttributes>
+
+## Functions
+
+<PyFunction name="__init__" type="(on_save, on_discard) -> None" kind="constructor">
+  <PySourceCode>
+    ```python
+    def __init__(self, on_save: Callable[[str], None], on_discard: Callable[[str], None]) -> None:
+        self.key: str | None = None
+        self.message = ax.Text("")
+        save = ax.Button("Save and close", variant=ax.ButtonVariant.PRIMARY, callbacks=[lambda _button: self.finish(on_save)])
+        discard = ax.Button("Discard changes", callbacks=[lambda _button: self.finish(on_discard)])
+        cancel = ax.Button("Cancel", variant=ax.ButtonVariant.GHOST, callbacks=[lambda _button: self.hide()])
+        super().__init__(
+            ax.Stack(
+                [
+                    ax.Heading("Unsaved changes"),
+                    self.message,
+                    ax.Stack([cancel, discard, save], direction=ax.Orientation.HORIZONTAL, justify=ax.Justify.END),
+                ],
+                direction=ax.Orientation.VERTICAL,
+                gap=3,
+                padding=4,
+            ),
+            open=False,
+            inline=False,
+        )
+        # The width the folder dialogs use, so the three buttons fit on one row. It is set as a
+        # prop only: the width argument also sizes the widget host, which takes space while closed.
+        self.props = {**self.props, "width": 480}
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="on_save" type="Callable[[str], None]" />
+
+    <PyParameter name="on_discard" type="Callable[[str], None]" />
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
+<PyFunction name="ask" type="(key, name) -> None">
+  <PySourceCode>
+    ```python
+    def ask(self, key: str, name: str) -> None:
+        self.key = key
+        self.message.text = f"{name} has unsaved changes. Close it anyway?"
+        self.show()
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="key" type="str" />
+
+    <PyParameter name="name" type="str" />
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
+<PyFunction name="finish" type="(action) -> None">
+  <PySourceCode>
+    ```python
+    def finish(self, action: Callable[[str], None]) -> None:
+        self.hide()
+        action(self.key)
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="action" type="Callable[[str], None]" />
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>

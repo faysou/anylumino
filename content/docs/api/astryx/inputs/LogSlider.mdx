@@ -6,7 +6,7 @@ Render an Astryx slider on a logarithmic scale.
 
 Astryx `Slider` steps linearly, so this wrapper drives it in exponent
 space and synchronizes `base ** exponent` as the value. Everything else,
-including `continuous_update`, behaves like :class:`Slider`.
+including `continuous_update`, behaves like `Slider`.
 
 ```python
 ax.LogSlider(100, label="Notional", min_exponent=0, max_exponent=6, width=280)
@@ -39,10 +39,11 @@ import screenshot from '../../../assets/components/astryx-inputs-LogSlider.png';
         max_exponent: int | float = 4,
         step: int | float = 0.1,
         disabled: bool = False,
-        value_display: str | None = None,
+        value_display: ValueDisplay | str | None = None,
         description: str | None = None,
         **props: Any,
     ) -> None:
+        value_display = optional_choice(value_display, ValueDisplay, "value_display")
         label_position = choice(label_position, LabelPosition, "label_position")
         super().__init__(
             "LogSlider",
@@ -101,7 +102,7 @@ import screenshot from '../../../assets/components/astryx-inputs-LogSlider.png';
       Whether the component should render disabled.
     </PyParameter>
 
-    <PyParameter name="value_display" type="str | None" value="None">
+    <PyParameter name="value_display" type="ValueDisplay | str | None" value="None">
       Tooltip, text, or hidden value presentation.
     </PyParameter>
 

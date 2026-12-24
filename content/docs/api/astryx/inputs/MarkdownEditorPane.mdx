@@ -1,0 +1,48 @@
+---
+title: "MarkdownEditorPane"
+---
+
+Edit Markdown with highlighted source on the left and its rendered view on the right.
+
+The view follows every edit in the browser, typesets math and draws
+Mermaid diagrams like `Markdown`, and scrolls so the block holding the
+caret line sits at the caret's height in the editor. `value` syncs to
+Python once typing pauses and when the editor loses focus.
+
+```python
+ax.MarkdownEditorPane("# Fills\n\nRealized P&L is $`\\sum_i q_i (p_i - \\bar p)`$.", height=200)
+```
+
+## Functions
+
+<PyFunction name="__init__" type="(value='', *, width=None, height=480) -> None" kind="constructor">
+  <PySourceCode>
+    ```python
+    def __init__(
+        self,
+        value: str = "",
+        *,
+        width: int | float | str | None = None,
+        height: int | float | str | None = 480,
+    ) -> None:
+        super().__init__("MarkdownEditorPane", value=value, width=width, height=height)
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="value" type="str" value="''">
+      Markdown source. Assigning it from Python replaces the editor content.
+    </PyParameter>
+
+    <PyParameter name="width" type="int | float | str | None" value="None">
+      CSS width. Numbers are normalized by anylumino where supported.
+    </PyParameter>
+
+    <PyParameter name="height" type="int | float | str | None" value="480">
+      CSS height. Both panes scroll inside this height, so it needs a
+      definite value. Numbers are normalized by anylumino where supported.
+    </PyParameter>
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>

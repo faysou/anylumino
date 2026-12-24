@@ -1,0 +1,30 @@
+---
+title: "file_dialogs"
+---
+
+Dialogs that browse the kernel's folders to pick a file to read or a place to write one.
+
+<Tabs items={["Class","Functions"]}>
+  <Tab value="Class">
+    <Cards>
+      <Card title="FolderDialog" href="/docs/api/file_dialogs/FolderDialog" />
+    </Cards>
+  </Tab>
+
+  <Tab value="Functions">
+    <PyFunction name="run_now" type="(call) -> None">
+      <PySourceCode>
+        ```python
+        def run_now(call: Callable[[], None]) -> None:
+            call()
+        ```
+      </PySourceCode>
+
+      <div>
+        <PyParameter name="call" type="Callable[[], None]" />
+      </div>
+
+      <PyFunctionReturn type="None" />
+    </PyFunction>
+  </Tab>
+</Tabs>

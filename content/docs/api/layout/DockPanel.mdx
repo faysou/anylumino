@@ -77,7 +77,10 @@ import screenshot from '../../assets/components/layout-DockPanel.png';
       Whether the dock panel gets a notebook resize handle.
     </PyParameter>
 
-    <PyParameter name="fit_content" type="bool" value="False" />
+    <PyParameter name="fit_content" type="bool" value="False">
+      Whether the panel height follows its children's content, with a 160 pixel
+      minimum, instead of `height`.
+    </PyParameter>
   </div>
 
   <PyFunctionReturn type="None" />

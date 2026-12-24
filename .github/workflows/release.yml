@@ -42,7 +42,9 @@ jobs:
           npm run build
 
       - name: Verify committed bundles are current
-        run: git diff --exit-code -- src/anylumino/static
+        run: |
+          git add --intent-to-add src/anylumino/static
+          git diff --exit-code -- src/anylumino/static
 
       # The wheel ships this inventory, so a release must not publish a stale one
       - name: Verify the license inventory is current

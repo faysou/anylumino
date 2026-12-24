@@ -4,12 +4,12 @@ title: "ContextMenu"
 
 Attach a right-click menu to child widgets.
 
-Menu items dispatch to Python the same way :class:`DropdownMenu` items do,
+Menu items dispatch to Python the same way `DropdownMenu` items do,
 through `on_action` and `last_action`.
 
 JupyterLab installs its own context menu on notebook outputs, so a right
-click inside Lab opens both menus. Prefer :class:`DropdownMenu` or
-:class:`MoreMenu` for a notebook-facing menu, and reach for this one when
+click inside Lab opens both menus. Prefer `DropdownMenu` or
+`MoreMenu` for a notebook-facing menu, and reach for this one when
 the output is embedded somewhere Lab does not claim the event.
 
 ```python
@@ -39,13 +39,14 @@ import screenshot from '../../../assets/components/astryx-surfaces-ContextMenu.p
         items: Iterable[Any],
         children: ChildInput = None,
         *,
-        size: str | None = None,
+        size: Size | str | None = None,
         menu_width: int | None = None,
         disabled: bool = False,
         action_callbacks: Iterable[Callable[[ComponentWidget, Any], None]]
         | None = None,
         **props: Any,
     ) -> None:
+        size = optional_choice(size, Size, "size")
         super().__init__(
             "ContextMenu",
             children,
@@ -71,7 +72,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-ContextMenu.p
       The widgets that respond to a right click.
     </PyParameter>
 
-    <PyParameter name="size" type="str | None" value="None">
+    <PyParameter name="size" type="Size | str | None" value="None">
       Menu item size.
     </PyParameter>
 

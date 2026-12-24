@@ -45,7 +45,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-List.png';
 
 ## Functions
 
-<PyFunction name="__init__" type="(items, *, header='', density=None, dividers=None, list_style=None, start=None, **props) -> None" kind="constructor">
+<PyFunction name="__init__" type="(items, *, header='', density=None, dividers=None, list_style=None, start=None, clickable=False, **props) -> None" kind="constructor">
   <PySourceCode>
     ```python
     def __init__(
@@ -57,6 +57,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-List.png';
         dividers: bool | None = None,
         list_style: ListStyle | str | None = None,
         start: int | None = None,
+        clickable: bool = False,
         **props: Any,
     ) -> None:
         list_style = optional_choice(list_style, ListStyle, "list_style")
@@ -71,6 +72,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-List.png';
                 hasDividers=dividers,
                 listStyle=list_style,
                 start=start,
+                clickable=clickable or None,
             ),
         )
     ```
@@ -99,6 +101,14 @@ import screenshot from '../../../assets/components/astryx-surfaces-List.png';
 
     <PyParameter name="start" type="int | None" value="None">
       Starting number for ordered lists.
+    </PyParameter>
+
+    <PyParameter name="clickable" type="bool" value="False">
+      Whether items are buttons. Clicking one sets `value` to the item's
+      `value`, or its label when it has none, so `on_action` callbacks
+      and `observe(..., names="value")` run. Clicking the item that
+      `value` already names changes nothing, so reset `value` to
+      `None` to accept the same click again.
     </PyParameter>
 
     <PyParameter name="props" type="Any" value="{}" />

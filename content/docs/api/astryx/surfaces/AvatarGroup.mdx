@@ -43,9 +43,10 @@ import screenshot from '../../../assets/components/astryx-surfaces-AvatarGroup.p
         items: Iterable[Any],
         *,
         overflow_count: int = 0,
-        size: str | None = None,
+        size: AvatarSize | str | None = None,
         **props: Any,
     ) -> None:
+        size = optional_choice(size, AvatarSize, "size")
         super().__init__(
             "AvatarGroup",
             props=_named_props(
@@ -67,7 +68,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-AvatarGroup.p
       Number shown in the avatar-group overflow indicator.
     </PyParameter>
 
-    <PyParameter name="size" type="str | None" value="None">
+    <PyParameter name="size" type="AvatarSize | str | None" value="None">
       Avatar size used by the group.
     </PyParameter>
 

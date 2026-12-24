@@ -1126,7 +1126,7 @@ class PowerSearch(Widget):
     "value": ...}``. Every operator and filter value names its type, such as
     ``{"type": "string"}`` on an operator and
     ``{"type": "string", "value": "AAPL"}`` on a filter. Both are plain JSON,
-    matching how :class:`Table` and :class:`TreeList` take their data.
+    matching how ``Table`` and ``TreeList`` take their data.
 
     Examples
     --------
@@ -1213,7 +1213,7 @@ class LogSlider(Widget):
 
     Astryx ``Slider`` steps linearly, so this wrapper drives it in exponent
     space and synchronizes ``base ** exponent`` as the value. Everything else,
-    including ``continuous_update``, behaves like :class:`Slider`.
+    including ``continuous_update``, behaves like ``Slider``.
 
     Examples
     --------

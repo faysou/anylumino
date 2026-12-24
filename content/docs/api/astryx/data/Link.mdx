@@ -76,13 +76,17 @@ import screenshot from '../../../assets/components/astryx-data-Link.png';
         target: str | None = None,
         tooltip: str | None = None,
         standalone: bool | None = None,
-        text_type: str | None = None,
-        size: str | None = None,
-        weight: str | None = None,
-        color: str | None = None,
+        text_type: TextType | str | None = None,
+        size: TextSize | str | None = None,
+        weight: FontWeight | str | None = None,
+        color: TextColor | str | None = None,
         max_lines: int | None = None,
         **props: Any,
     ) -> None:
+        color = optional_choice(color, TextColor, "color")
+        weight = optional_choice(weight, FontWeight, "weight")
+        size = optional_choice(size, TextSize, "size")
+        text_type = optional_choice(text_type, TextType, "text_type")
         super().__init__(
             "Link",
             text=label,
@@ -139,19 +143,19 @@ import screenshot from '../../../assets/components/astryx-data-Link.png';
       Whether to apply standalone text sizing.
     </PyParameter>
 
-    <PyParameter name="text_type" type="str | None" value="None">
+    <PyParameter name="text_type" type="TextType | str | None" value="None">
       Semantic text type.
     </PyParameter>
 
-    <PyParameter name="size" type="str | None" value="None">
+    <PyParameter name="size" type="TextSize | str | None" value="None">
       Explicit text-size override.
     </PyParameter>
 
-    <PyParameter name="weight" type="str | None" value="None">
+    <PyParameter name="weight" type="FontWeight | str | None" value="None">
       Font-weight override.
     </PyParameter>
 
-    <PyParameter name="color" type="str | None" value="None">
+    <PyParameter name="color" type="TextColor | str | None" value="None">
       Theme text color.
     </PyParameter>
 

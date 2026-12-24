@@ -395,12 +395,12 @@ class Carousel(Widget):
 class ContextMenu(Widget):
     """Attach a right-click menu to child widgets.
 
-    Menu items dispatch to Python the same way :class:`DropdownMenu` items do,
+    Menu items dispatch to Python the same way ``DropdownMenu`` items do,
     through ``on_action`` and ``last_action``.
 
     JupyterLab installs its own context menu on notebook outputs, so a right
-    click inside Lab opens both menus. Prefer :class:`DropdownMenu` or
-    :class:`MoreMenu` for a notebook-facing menu, and reach for this one when
+    click inside Lab opens both menus. Prefer ``DropdownMenu`` or
+    ``MoreMenu`` for a notebook-facing menu, and reach for this one when
     the output is embedded somewhere Lab does not claim the event.
 
     Examples
@@ -4414,7 +4414,7 @@ class ComplexSelector(Widget):
     """Render an Astryx selector whose popup holds any widgets.
 
     The popup content decides the value: set ``value`` from a callback of a
-    widget inside it, then call :meth:`hide` to close the popup.
+    widget inside it, then call ``hide`` to close the popup.
 
     Examples
     --------
@@ -4537,11 +4537,11 @@ class AppShell(Widget):
         Main content. Several widgets in this or another slot stack
         vertically.
     top_nav : ChildInput, default None
-        Widget shown across the top, typically a :class:`TopNav`.
+        Widget shown across the top, typically a ``TopNav``.
     side_nav : ChildInput, default None
-        Widget shown along the start side, typically a :class:`SideNav`.
+        Widget shown along the start side, typically a ``SideNav``.
     banner : ChildInput, default None
-        Widget shown above the top navigation, typically a :class:`Banner`.
+        Widget shown above the top navigation, typically a ``Banner``.
     variant : FrameVariant | str | None, default None
         Surface treatment of the content area.
     content_padding : int | float | None, default None

@@ -24,7 +24,7 @@ import screenshot from '../../../assets/components/astryx-data-Pagination.png';
 
 ## Functions
 
-<PyFunction name="__init__" type="(page=1, *, total_items=None, total_pages=None, page_size=None, page_size_options=None, more=None, sibling_count=None, variant='', size=None, label='', disabled=False, **props) -> None" kind="constructor">
+<PyFunction name="__init__" type="(page=1, *, total_items=None, total_pages=None, page_size=None, page_size_options=None, more=None, sibling_count=None, variant=None, size=None, label='', disabled=False, **props) -> None" kind="constructor">
   <PySourceCode>
     ```python
     def __init__(
@@ -37,17 +37,19 @@ import screenshot from '../../../assets/components/astryx-data-Pagination.png';
         page_size_options: Iterable[int] | None = None,
         more: bool | None = None,
         sibling_count: int | None = None,
-        variant: str = "",
-        size: str | None = None,
+        variant: PaginationVariant | str | None = None,
+        size: CompactSize | str | None = None,
         label: str = "",
         disabled: bool = False,
         **props: Any,
     ) -> None:
+        size = optional_choice(size, CompactSize, "size")
+        variant = optional_choice(variant, PaginationVariant, "variant")
         super().__init__(
             "Pagination",
             value=page,
             label=label,
-            variant=variant,
+            variant=variant or "",
             disabled=disabled,
             props=_named_props(
                 props,
@@ -94,11 +96,11 @@ import screenshot from '../../../assets/components/astryx-data-Pagination.png';
       Page buttons shown either side of the current page.
     </PyParameter>
 
-    <PyParameter name="variant" type="str" value="''">
-      Astryx visual variant.
+    <PyParameter name="variant" type="PaginationVariant | str | None" value="None">
+      How the pages show: numbered pages, a count, dots, or a page input.
     </PyParameter>
 
-    <PyParameter name="size" type="str | None" value="None">
+    <PyParameter name="size" type="CompactSize | str | None" value="None">
       Control size.
     </PyParameter>
 

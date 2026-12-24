@@ -75,7 +75,7 @@ The anylumino components an OpenUI program may use, and the OpenUI library spec 
         <PyParameter name="components" type="Iterable[Component]" />
       </div>
 
-      <PyFunctionReturn type="tuple[anylumino.workbench.catalog.Component, ...]" />
+      <PyFunctionReturn type="tuple[Component, ...]" />
     </PyFunction>
 
     <PyFunction name="library_spec" type="(components=COMPONENTS) -> dict[str, Any]">
@@ -127,7 +127,7 @@ The anylumino components an OpenUI program may use, and the OpenUI library spec 
         <PyParameter name="components" type="Sequence[Component]" value="COMPONENTS" />
       </div>
 
-      <PyFunctionReturn type="dict[str, typing.Any]" />
+      <PyFunctionReturn type="dict[str, Any]" />
     </PyFunction>
 
     <PyFunction name="type_name" type="(schema) -> str">

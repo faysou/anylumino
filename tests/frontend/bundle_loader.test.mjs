@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import test from "node:test";
+import { gzipSync } from "node:zlib";
 
 import { loaderSource } from "../../scripts/bundle-loader.mjs";
 
@@ -14,6 +15,11 @@ globalThis.Blob = class {
   }
 };
 
+// What Python sends: the message and its buffers.
+function bundleMessage(code) {
+  return [{ type: "anylumino-bundle" }, [gzipSync(code)]];
+}
+
 function fakeModel(answer) {
   const handlers = new Set();
   const model = {
@@ -24,11 +30,11 @@ function fakeModel(answer) {
     send: () => {
       model.sent += 1;
       if (answer !== undefined) {
-        setTimeout(() => [...handlers].forEach((callback) => callback({ type: "anylumino-bundle", code: answer })), 0);
+        setTimeout(() => model.receive(...bundleMessage(answer)), 0);
       }
     },
   };
-  model.receive = (content) => [...handlers].forEach((callback) => callback(content));
+  model.receive = (content, buffers) => [...handlers].forEach((callback) => callback(content, buffers));
   return model;
 }
 
@@ -90,7 +96,7 @@ test("a widget takes the bundle Python sends unasked, without asking for it", as
   const rendering = loader.render({ model: first, el });
   loader.initialize({ model: pushed });
 
-  pushed.receive({ type: "anylumino-bundle", code: 'export default { render: ({ el }) => el.replaceChildren("pushed") };' });
+  pushed.receive(...bundleMessage('export default { render: ({ el }) => el.replaceChildren("pushed") };'));
   await rendering;
 
   assert.deepEqual(el.children, ["pushed"]);
@@ -104,10 +110,7 @@ test("the bundle gets the messages a widget received before it loaded", async ()
   loader.initialize({ model });
 
   model.receive({ type: "row" });
-  model.receive({
-    type: "anylumino-bundle",
-    code: "export default { initialize: ({ messages }) => globalThis.initialized.push(...messages) };",
-  });
+  model.receive(...bundleMessage("export default { initialize: ({ messages }) => globalThis.initialized.push(...messages) };"));
   await loader.render({ model, el: fakeElement() }).catch(() => {});
 
   assert.deepEqual(globalThis.initialized[0], { type: "row" });
@@ -133,4 +136,61 @@ test("a load after a failed one initializes, once, the widgets that the failure 
 
   assert.deepEqual(globalThis.followed, [waiting]);
   assert.equal(waiting.handlers.size, 0);
+});
+
+test("a page without DecompressionStream shows why the widget cannot load", async (context) => {
+  globalThis.document = { createElement: () => ({ className: "", textContent: "" }) };
+  const native = globalThis.DecompressionStream;
+  delete globalThis.DecompressionStream;
+  context.after(() => {
+    globalThis.DecompressionStream = native;
+  });
+  const loader = await importLoader();
+  const el = fakeElement();
+
+  await loader.render({ model: fakeModel("export default { render: () => {} };"), el });
+
+  assert.equal(el.children[0].className, "anylumino-LoadError");
+  assert.match(el.children[0].textContent, /has no DecompressionStream to unpack the widget code/);
+});
+
+for (const [name, buffers] of [
+  ["no buffers", undefined],
+  ["an empty buffer list", []],
+  ["cut code", [gzipSync("export default {};").subarray(0, -4)]],
+]) {
+  test(`a bundle message with ${name} shows the failure without waiting for the timeout`, async () => {
+    globalThis.document = { createElement: () => ({ className: "", textContent: "" }) };
+    const loader = await importLoader(20);
+    const model = fakeModel(undefined);
+    const el = fakeElement();
+    const rendering = loader.render({ model, el });
+
+    model.receive({ type: "anylumino-bundle" }, buffers);
+    await rendering;
+
+    assert.equal(
+      el.children[0].textContent,
+      "[anylumino] The widget failed to load: the widget code arrived missing or incomplete. Rerun the cell to retry.",
+    );
+  });
+}
+
+test("a load that a 0.10.0 loader started for the same code is not shared", async () => {
+  const outfile = `${randomUUID()}.bundle.js`;
+  const hash = createHash("sha256").update("code").digest("hex").slice(0, 16);
+  // The keys of 0.10.0, whose loader takes the code as text.
+  const module = Promise.resolve({ render: ({ el }) => el.replaceChildren("0.10.0") });
+  const waiting = new Set();
+  globalThis[Symbol.for(`anylumino:${outfile}:${hash}`)] = { module };
+  globalThis[Symbol.for(`anylumino:${outfile}:${hash}:waiting`)] = waiting;
+  const loader = await importLoader(0, outfile);
+  const model = fakeModel('export default { render: ({ el }) => el.replaceChildren("new") };');
+  const el = fakeElement();
+
+  loader.initialize({ model });
+  assert.equal(waiting.size, 0);
+  await loader.render({ model, el });
+
+  assert.deepEqual(el.children, ["new"]);
 });

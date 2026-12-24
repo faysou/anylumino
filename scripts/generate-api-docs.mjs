@@ -25,7 +25,7 @@ await writeFile(
   `${JSON.stringify(
     {
       title: 'API reference',
-      pages: ['index', 'layout', 'controls', 'components', 'astryx'],
+      pages: ['index', 'layout', 'controls', 'components', 'astryx', '...'],
     },
     null,
     2,
@@ -43,9 +43,11 @@ function orderAstryxModules(astryx) {
 }
 
 function filterModule(module) {
+  // Sorted by code point, as Griffe lists modules in the file system's order, which differs between machines.
   module.modules = Object.fromEntries(
     Object.entries(module.modules)
       .filter(([name]) => !name.startsWith('_'))
+      .sort(([left], [right]) => (left < right ? -1 : 1))
       .map(([name, child]) => [name, filterModule(child)]),
   );
   module.classes = Object.fromEntries(
@@ -53,15 +55,28 @@ function filterModule(module) {
       .filter(([name]) => !name.startsWith('_'))
       .map(([name, cls]) => [name, filterClass(cls)]),
   );
-  module.functions = filterFunctions(module.functions);
+  module.functions = sourceReturnTypes(filterFunctions(module.functions));
   module.attributes = module.attributes.filter((attribute) => !attribute.name.startsWith('_'));
   return module;
 }
 
 function filterClass(cls) {
-  cls.functions = filterFunctions(cls.functions, true);
+  cls.functions = sourceReturnTypes(filterFunctions(cls.functions, true));
   cls.attributes = cls.attributes.filter((attribute) => !attribute.name.startsWith('_'));
   return cls;
+}
+
+// fumapy builds a return type by joining the full path of every name in it, which
+// repeats the module of a dotted one, such as `asyncio.asyncio.AbstractEventLoop`.
+// The signature holds the type as the source writes it.
+function sourceReturnTypes(functions) {
+  for (const fn of Object.values(functions)) {
+    const [, type] = fn.signature.split(' -> ');
+    if (type && fn.returns) {
+      fn.returns.annotation = type;
+    }
+  }
+  return functions;
 }
 
 function filterFunctions(functions, keepConstructor = false) {

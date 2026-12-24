@@ -33,7 +33,9 @@ jobs:
         run: npm run build
 
       - name: Verify committed bundles are current
-        run: git diff --exit-code -- src/anylumino/static
+        run: |
+          git add --intent-to-add src/anylumino/static
+          git diff --exit-code -- src/anylumino/static
 
       - name: Regenerate bundled dependency licenses
         run: npm run licenses
@@ -49,6 +51,12 @@ jobs:
 
       - name: Check documentation
         run: make docs-check
+
+      # A new page is untracked, which git diff alone does not report
+      - name: Verify the committed API pages are current
+        run: |
+          git add --intent-to-add content/docs/api
+          git diff --exit-code -- content/docs/api
 
       - name: Run tests
         run: uv run --no-sync pytest

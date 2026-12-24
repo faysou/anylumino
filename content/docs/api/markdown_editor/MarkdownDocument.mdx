@@ -1,0 +1,55 @@
+---
+title: "MarkdownDocument"
+---
+
+One open file, or a new one named `name` with no `path` until saved, edited in a `MarkdownEditorPane`.
+
+## Attributes
+
+<PyAttributes>
+  <PyAttribute name="path" value="path" />
+
+  <PyAttribute name="name" value="path.name if path else name" />
+
+  <PyAttribute name="saved" value="path.read_text(encoding='utf-8') if path else ''" />
+
+  <PyAttribute name="pane" value="ax.MarkdownEditorPane(self.saved, height='100%')" />
+
+  <PyAttribute name="modified" type="bool" />
+
+  <PyAttribute name="title" type="str" />
+</PyAttributes>
+
+## Functions
+
+<PyFunction name="__init__" type="(path, name='') -> None" kind="constructor">
+  <PySourceCode>
+    ```python
+    def __init__(self, path: Path | None, name: str = "") -> None:
+        self.path = path
+        self.name = path.name if path else name
+        self.saved = path.read_text(encoding="utf-8") if path else ""
+        self.pane = ax.MarkdownEditorPane(self.saved, height="100%")
+    ```
+  </PySourceCode>
+
+  <div>
+    <PyParameter name="path" type="Path | None" />
+
+    <PyParameter name="name" type="str" value="''" />
+  </div>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>
+
+<PyFunction name="save" type="() -> None">
+  <PySourceCode>
+    ```python
+    def save(self) -> None:
+        self.path.write_text(self.pane.value, encoding="utf-8")
+        self.saved = self.pane.value
+    ```
+  </PySourceCode>
+
+  <PyFunctionReturn type="None" />
+</PyFunction>

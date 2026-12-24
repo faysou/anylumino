@@ -56,7 +56,7 @@ Run the workbench's UI code and callbacks, and export them to a file that runs w
         <PyParameter name="source" type="str" />
       </div>
 
-      <PyFunctionReturn type="type[anylumino.workbench.app.App]" />
+      <PyFunctionReturn type="type[App]" />
     </PyFunction>
 
     <PyFunction name="ui_class" type="(source) -> type">
@@ -95,7 +95,7 @@ Run the workbench's UI code and callbacks, and export them to a file that runs w
         <PyParameter name="filename" type="str" />
       </div>
 
-      <PyFunctionReturn type="dict[str, typing.Any]" />
+      <PyFunctionReturn type="dict[str, Any]" />
     </PyFunction>
 
     <PyFunction name="find_app" type="(scope) -> type[App]">
@@ -129,7 +129,7 @@ Run the workbench's UI code and callbacks, and export them to a file that runs w
         <PyParameter name="scope" type="dict[str, Any]" />
       </div>
 
-      <PyFunctionReturn type="type[anylumino.workbench.app.App]" />
+      <PyFunctionReturn type="type[App]" />
     </PyFunction>
 
     <PyFunction name="handler_names" type="(cls) -> set[str]">
@@ -464,7 +464,7 @@ Run the workbench's UI code and callbacks, and export them to a file that runs w
         <PyParameter name="source" type="str" />
       </div>
 
-      <PyFunctionReturn type="anylumino.workbench.export.ExportedFile" />
+      <PyFunctionReturn type="ExportedFile" />
     </PyFunction>
 
     <PyFunction name="class_source" type="(source, name) -> str">
@@ -548,7 +548,7 @@ Run the workbench's UI code and callbacks, and export them to a file that runs w
         <PyParameter name="namespace" type="Any" value="{}" />
       </div>
 
-      <PyFunctionReturn type="UI">
+      <PyFunctionReturn type="Any">
         The UI widget, after `setup` has run. Its app is `ui.app`.
       </PyFunctionReturn>
     </PyFunction>
@@ -582,7 +582,7 @@ Run the workbench's UI code and callbacks, and export them to a file that runs w
         <PyParameter name="frames_back" type="int" value="1" />
       </div>
 
-      <PyFunctionReturn type="pathlib.Path" />
+      <PyFunctionReturn type="Path" />
     </PyFunction>
   </Tab>
 </Tabs>

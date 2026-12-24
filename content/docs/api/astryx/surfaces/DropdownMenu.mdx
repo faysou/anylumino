@@ -51,7 +51,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-DropdownMenu.
         items: Iterable[Any],
         *,
         label: str,
-        variant: str = "secondary",
+        variant: ButtonVariant | str = "secondary",
         disabled: bool = False,
         callbacks: Iterable[Callable[[ComponentWidget], None]] | None = None,
         action_callbacks: Iterable[Callable[[ComponentWidget, Any], None]]
@@ -63,6 +63,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-DropdownMenu.
         auto_focus: bool | None = None,
         **props: Any,
     ) -> None:
+        variant = choice(variant, ButtonVariant, "variant")
         placement = optional_choice(placement, LayerPlacement, "placement")
         super().__init__(
             "DropdownMenu",
@@ -93,7 +94,7 @@ import screenshot from '../../../assets/components/astryx-surfaces-DropdownMenu.
       Visible or accessible label for the component.
     </PyParameter>
 
-    <PyParameter name="variant" type="str" value="'secondary'">
+    <PyParameter name="variant" type="ButtonVariant | str" value="'secondary'">
       Astryx visual variant.
     </PyParameter>
 
