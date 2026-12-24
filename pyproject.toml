@@ -23,8 +23,8 @@ Issues = "https://github.com/faysou/anylumino/issues"
 
 [dependency-groups]
 dev = [
-    "griffe>=1.13.0,<2",
     "griffe-typingdoc>=0.2.8,<1",
+    "griffelib>=2.4.1,<3",
     "itables[widget]>=2.8.1",
     "jupyter>=1.1.1",
     "jupytext>=1.19.4",
