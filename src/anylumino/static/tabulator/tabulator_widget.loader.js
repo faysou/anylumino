@@ -1,12 +1,15 @@
-const key = Symbol.for("anylumino:tabulator_widget.bundle.js.gz:bf6effe91f63d497");
+const key = Symbol.for("anylumino:tabulator_widget.bundle.js.gz:ed963f981ff7ffdf");
+const sheetKey = Symbol.for("anylumino:tabulator_widget.bundle.js.gz:ed963f981ff7ffdf:sheet");
+const classStyle = "anylumino-css-bef3de3e31279838";
+const bundleStyle = "anylumino-bundle-css-bef3de3e31279838";
 // Initializers of the widgets whose bundle has not loaded yet.
-const waiting = (globalThis[Symbol.for("anylumino:tabulator_widget.bundle.js.gz:bf6effe91f63d497:waiting")] ??= new Set());
+const waiting = (globalThis[Symbol.for("anylumino:tabulator_widget.bundle.js.gz:ed963f981ff7ffdf:waiting")] ??= new Set());
 
-function stopListening(model, callback) {
+function stopListening(model, event, callback) {
   try {
-    model.off("msg:custom", callback);
+    model.off(event, callback);
   } catch {
-    model.off("msg:custom", callback, null);
+    model.off(event, callback, null);
   }
 }
 
@@ -23,7 +26,7 @@ async function importBundle(compressed) {
   }
   const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
   try {
-    return (await import(url)).default;
+    return await import(url);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -66,9 +69,52 @@ function load(model) {
     }
   };
   model.on("msg:custom", onMessage);
-  const stop = () => stopListening(model, onMessage);
+  const stop = () => stopListening(model, "msg:custom", onMessage);
   shared.module.then(stop, stop);
   return shared.module;
+}
+
+function documentStyle() {
+  let style = document.querySelector(`style[id="${bundleStyle}"]`);
+  if (!style) {
+    style = document.createElement("style");
+    style.id = bundleStyle;
+    document.head.insertBefore(style, document.head.querySelector('style[id^="anylumino-css-"]'));
+  }
+  return style;
+}
+
+function ruleText(sheet) {
+  return Array.from(sheet.cssRules, (rule) => rule.cssText).join("");
+}
+
+function adoptedWith(sheets, sheet, own) {
+  const adopted = sheets.includes(sheet) ? [...sheets] : [...sheets, sheet];
+  if (!own) {
+    return adopted;
+  }
+  const parsed = new CSSStyleSheet();
+  parsed.replaceSync(own);
+  const rules = ruleText(parsed);
+  const below = adopted.slice(0, adopted.indexOf(sheet)).filter((other) => ruleText(other) === rules);
+  return [...adopted.filter((other) => !below.includes(other)), ...below];
+}
+
+function addStylesheet(root, css, own) {
+  if (typeof ShadowRoot !== "undefined" && root instanceof ShadowRoot) {
+    let sheet = globalThis[sheetKey];
+    if (!sheet) {
+      sheet = globalThis[sheetKey] = new CSSStyleSheet();
+      sheet.replaceSync(css);
+    }
+    root.adoptedStyleSheets = adoptedWith(root.adoptedStyleSheets, sheet, own);
+    return;
+  }
+  const style = documentStyle();
+  if (!style.textContent) {
+    style.textContent = css;
+    document.dispatchEvent(new Event("anylumino-stylesheet"));
+  }
 }
 
 function showLoadError(el, error) {
@@ -82,31 +128,42 @@ function showLoadError(el, error) {
 // only starts the load and render waits for the bundle.
 export default {
   initialize({ model }) {
+    if (model.get("_anywidget_id") === classStyle) {
+      documentStyle();
+    }
     const messages = [];
     const keep = (content) => messages.push(content);
     model.on("msg:custom", keep);
-    const initialize = (module) => {
+    const initialize = (bundle) => {
       if (waiting.delete(initialize)) {
-        stopListening(model, keep);
-        module.initialize?.({ model, messages });
+        stopListening(model, "msg:custom", keep);
+        bundle.default.initialize?.({ model, messages });
       }
     };
     waiting.add(initialize);
     // The state the kernel sends holds what the kept messages changed, so a failed
     // load drops them instead of letting them pile up.
     load(model).then(initialize, () => {
-      stopListening(model, keep);
+      stopListening(model, "msg:custom", keep);
       messages.length = 0;
     });
   },
   async render(context) {
-    let module;
+    const rootBefore = context.el.getRootNode();
+    let bundle;
     try {
-      module = await load(context.model);
+      bundle = await load(context.model);
     } catch (error) {
       showLoadError(context.el, error);
       return;
     }
-    return module.render(context);
+    if (context.model.get("_anywidget_id") === classStyle) {
+      const root = context.el.isConnected ? context.el.getRootNode() : rootBefore;
+      const add = () => addStylesheet(root, bundle.anyluminoStylesheet, context.model.get("_css"));
+      add();
+      context.model.on("change:_css", add);
+      context.signal?.addEventListener("abort", () => stopListening(context.model, "change:_css", add));
+    }
+    return bundle.default.render(context);
   },
 };

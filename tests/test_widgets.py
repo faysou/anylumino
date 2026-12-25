@@ -3,6 +3,7 @@ import gzip
 import hashlib
 import importlib
 import inspect
+import json
 import re
 import sys
 from datetime import datetime
@@ -2469,6 +2470,78 @@ def test_shared_bundle_widgets_send_their_bundle_on_request(
     # The loader names the code it was built with, so a stale compressed file fails here.
     loader = _asset_path(widget_type._esm).read_text(encoding="utf-8")
     assert f":{hashlib.sha256(gzip.decompress(compressed)).hexdigest()[:16]}" in loader
+
+
+_BUNDLE_WIDGETS = [
+    (ax.Text, lambda: ax.Text("a")),
+    (ax.Dialog, lambda: ax.Dialog(ax.Text("a"))),
+    (TabPanel, lambda: TabPanel({"a": TextWidget("a")})),
+    (SplitPanel, lambda: SplitPanel([TextWidget("a")])),
+    (Toolbar, lambda: Toolbar()),
+    (DatePicker, lambda: DatePicker()),
+    (anylumino.Tabulator, lambda: anylumino.Tabulator([{"id": 1}])),
+]
+
+
+@pytest.mark.parametrize(("cls", "build"), _BUNDLE_WIDGETS, ids=[cls.__name__ for cls, _ in _BUNDLE_WIDGETS])
+def test_a_bundle_carries_the_stylesheet_that_its_widget_models_leave_empty(cls: type, build) -> None:
+    widget = build()
+    state = widget.get_state()
+    bundle = gzip.decompress(_asset_path(cls._bundle).read_bytes()).decode("utf-8")
+    stylesheet = json.loads(bundle.rsplit("export const anyluminoStylesheet=", 1)[1].removesuffix(";\n"))
+
+    assert state["_css"] == ""
+    # The loader of the bundle takes this name as the sign to add the stylesheet.
+    assert state["_anywidget_id"] == common.css_id(cls)
+    assert f'const classStyle = "{common.css_id(cls)}";' in str(cls._esm)
+    assert stylesheet == str(cls._css)
+    assert "anylumino-" in stylesheet
+
+
+def test_a_subclass_that_sets_its_own_css_syncs_it() -> None:
+    class Plain(ax.Button):
+        pass
+
+    class Own(ax.Button):
+        _css = ".own { color: red; }"
+
+    class Extended(anylumino.Tabulator):
+        _css = str(anylumino.Tabulator._css) + ".extra {}"
+
+    class FromMixin:
+        _css = ".mixin {}"
+
+    class Mixed(FromMixin, ax.Button):
+        pass
+
+    assert Plain("Run").get_state()["_css"] == ""
+    assert Own("Run").get_state()["_css"] == ".own { color: red; }"
+    assert Extended([{"id": 1}]).get_state()["_css"] == str(anylumino.Tabulator._css) + ".extra {}"
+    assert Mixed("Run").get_state()["_css"] == ".mixin {}"
+
+
+def test_a_widget_given_its_own_style_name_syncs_the_stylesheet() -> None:
+    state = anylumino.Tabulator([], _anywidget_id="mine").get_state()
+
+    assert state["_anywidget_id"] == "mine"
+    assert state["_css"] == str(anylumino.Tabulator._css)
+
+
+def test_css_set_on_one_widget_keeps_the_name_of_its_class() -> None:
+    button = ax.Button("Run")
+    button._css = button._css + ".own {}"
+    table = anylumino.Tabulator([{"id": 1}], _css=".own {}")
+
+    assert button.get_state()["_css"] == table.get_state()["_css"] == ".own {}"
+    assert button.get_state()["_anywidget_id"] == common.css_id(ax.Button)
+    assert table.get_state()["_anywidget_id"] == common.css_id(anylumino.Tabulator)
+
+
+def test_a_subclass_with_its_own_frontend_keeps_the_stylesheet_in_its_model() -> None:
+    class Custom(ax.Button):
+        _esm = "export default { render() {} }"
+
+    assert Custom("Run").get_state()["_css"] == str(ax.Button._css)
 
 
 @pytest.mark.parametrize(

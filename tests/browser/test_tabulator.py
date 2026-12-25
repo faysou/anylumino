@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 
 ROWS = """rows = [
     {"id": 1, "symbol": "ESZ6", "last": 5012.25, "qty": 3},
@@ -295,6 +297,23 @@ def test_columns_derived_from_data_follow_new_fields(notebook):
 
     assert first == ["id", "symbol"]
     assert output.locator(".tabulator-col-title").all_inner_texts() == ["id", "symbol", "last"]
+
+
+@pytest.mark.parametrize("columns", ["columns", "None"], ids=["given", "derived"])
+def test_columns_assigned_from_python_replace_the_ones_shown(notebook, columns):
+    nb = notebook("import anylumino as al\n" + ROWS + COLUMNS + f"table = al.Tabulator(rows, {columns})\ntable")
+    output = nb.output(0)
+    wait_for_cell(nb, "symbol", "NQZ6")
+
+    nb.execute("table.columns = [{'title': 'Quantity', 'field': 'qty'}, {'title': 'Name', 'field': 'symbol'}]")
+    output.locator(".tabulator-col-title", has_text="Quantity").wait_for()
+    wait_for_cell(nb, "qty", "-1")
+
+    assert output.locator(".tabulator-col-title").all_inner_texts() == ["Quantity", "Name"]
+    assert cell_texts(output, "qty") == ["3", "-1", "10"]
+    assert cell_texts(output, "symbol") == ["ESZ6", "NQZ6", "RTYZ6"]
+    assert cell_texts(output, "last") == []
+    assert nb.frontend_errors() == []
 
 
 def test_js_code_formatter_sorter_and_menu_action(notebook):

@@ -79,6 +79,8 @@ jobs:
           uv pip install --python /tmp/anylumino-wheel/bin/python dist/*.whl
           cd /tmp
           /tmp/anylumino-wheel/bin/python - <<'PY'
+          import gzip
+
           import anylumino as al
           import anylumino.astryx as ax
 
@@ -87,5 +89,6 @@ jobs:
           for widget in (panel, panel["text"], al.DatePicker()):
               state = widget.get_state()
               assert "export" in state["_esm"]
-              assert "anylumino" in state["_css"]
+              assert state["_css"] == ""
+              assert b"export const anyluminoStylesheet=" in gzip.decompress(widget._bundle.read_bytes())
           PY

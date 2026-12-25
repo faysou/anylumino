@@ -62,6 +62,20 @@ class TableView {
       element,
       tableOptions({ columns: model.get("columns"), options: model.get("options"), index: model.get("index") }, root),
     );
+    // Tabulator's resize watcher redraws a table that a tab has just hidden. With no layout to
+    // measure, that redraw drops the rows and leaves the holder blank when the tab returns.
+    const redraw = this.table.redraw.bind(this.table);
+    this.table.redraw = (force) => {
+      if (element.getClientRects().length > 0) {
+        redraw(force);
+      }
+    };
+    // Set by a later widget stylesheet, until the row heights are measured against it.
+    this.stale = false;
+    this.editEnd = new MutationObserver(() => this.remeasure());
+    this.editEnd.observe(element, { attributeFilter: ["class"] });
+    this.reveal = new IntersectionObserver(() => this.remeasure());
+    this.reveal.observe(element);
     this.work = new Promise((resolve) => this.table.on("tableBuilt", resolve));
     this.table.on("rowSelectionChanged", (_data, rows) => this.selectionChanged(rows));
     this.table.on("cellEdited", (cell) => this.cellEdited(cell));
@@ -163,6 +177,40 @@ class TableView {
     });
   }
 
+  // Tabulator keeps the row heights it measured, which a later widget stylesheet can change.
+  // A forced redraw measures them again but closes an open editor, so it runs only for a cut
+  // off cell or header, and waits while a cell is edited or the table is hidden.
+  remeasure() {
+    if (!this.stale) {
+      return;
+    }
+    this.work = this.work.then(async () => {
+      const element = this.table.element;
+      if (this.destroyed || element.classList.contains("tabulator-editing") || element.getClientRects().length === 0) {
+        return;
+      }
+      this.stale = false;
+      if (![...element.querySelectorAll(".tabulator-cell, .tabulator-col")].some((cell) => cell.scrollHeight > cell.clientHeight)) {
+        return;
+      }
+      // A forced redraw returns to the first row, so the scroll position is put back.
+      const holder = element.querySelector(".tabulator-tableholder");
+      const { scrollLeft } = holder;
+      // With `renderVertical: "basic"`, Tabulator counts every row as visible.
+      const edge = holder.getBoundingClientRect().top;
+      // Group headers and calculation rows come with the rows, and Tabulator cannot scroll to them.
+      const top = this.table
+        .getRows("visible")
+        .find((row) => row.getIndex && row.getElement().getBoundingClientRect().bottom > edge + 1);
+      this.table.redraw(true);
+      if (top) {
+        // A rejection would leave `work` rejected, and the next rows would be skipped.
+        await this.table.scrollToRow(top, "top", false).catch((error) => console.error("[anylumino] Tabulator scroll:", error));
+      }
+      holder.scrollLeft = scrollLeft;
+    });
+  }
+
   setColumns() {
     this.work = this.work.then(() => {
       if (!this.destroyed) {
@@ -175,6 +223,8 @@ class TableView {
   destroy() {
     this.destroyed = true;
     cancelAnimationFrame(this.frame);
+    this.editEnd.disconnect();
+    this.reveal.disconnect();
     this.table.destroy();
   }
 }
@@ -218,9 +268,8 @@ export default {
     };
     const onColumns = () => {
       const columns = model.get("columns") ?? [];
-      const previous = model.previous("columns") ?? [];
       // An empty column list means `autoColumns`, which Tabulator reads only at construction.
-      if (!view || columns.length === 0 || previous.length === 0) {
+      if (!view || columns.length === 0 || view.autoColumns) {
         build();
         return;
       }
@@ -228,6 +277,13 @@ export default {
     };
 
     build();
+    const onStylesheet = () => {
+      if (view) {
+        view.stale = true;
+        view.remeasure();
+      }
+    };
+    document.addEventListener("anylumino-stylesheet", onStylesheet, { signal: viewSignal });
     model.on("msg:custom", onMessage);
     const unbind = modelListeners(model, [
       ["options", build],

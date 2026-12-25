@@ -11,12 +11,10 @@ function declaration(rule, name) {
 }
 
 /**
- * anywidget injects a widget class's `_css` once per class, so @font-face
- * rules in the widget CSS repeat once per class on the page, and Chrome
- * restyles the whole document as it swaps between the copies while math
- * re-renders. This plugin takes KaTeX's @font-face rules out of its CSS and
- * turns them into the `katex-fonts` module: the woff2 bytes of every face,
- * which the bundle registers once per page through `document.fonts`.
+ * The bundle registers KaTeX's fonts once per page through `document.fonts`,
+ * which also serves widgets inside shadow roots. This plugin takes the
+ * @font-face rules out of KaTeX's CSS and turns them into the `katex-fonts`
+ * module: the woff2 bytes of every face.
  */
 export const katexFonts = {
   name: "katex-fonts",

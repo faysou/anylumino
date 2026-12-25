@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.10.2
+
+This release sends each widget stylesheet to a page once, with the widget code,
+instead of with every widget.
+
+Changed:
+
+- The widget code holds the stylesheet, and widgets with a code bundle sync an
+  empty `_css`. Every Astryx widget synced 571 KB of text there before. In
+  JupyterLab, 15 Astryx widgets now take 3.4 MB instead of 12.1 MB, one takes
+  3.3 MB instead of 3.8 MB, and a dashboard of layout panels, a Tabulator table,
+  and Astryx widgets takes 3.6 MB instead of 5.9 MB.
+- A notebook saved with widget state is much smaller: 138 KB instead of 8.8 MB
+  for 15 Astryx buttons.
+- A widget subclass that sets its own `_css` or `_esm`, and a widget given its
+  own `_anywidget_id`, syncs `_css` as before. A subclass's own `_css` still
+  replaces the built-in stylesheet for its widgets, and in JupyterLab it now
+  wins over that stylesheet also when it reaches the page first.
+- The `_css` of a built-in widget is empty. CSS set there applies on top of the
+  stylesheet, and in JupyterLab it still reaches every widget of the class. To
+  change the text of the stylesheet, read it from the class, such as
+  `str(ax.Button._css)`, in a subclass.
+
+Fixed:
+
+- A `Tabulator` table no longer cuts off its rows or header when the first
+  Astryx widget of a page appears after the table.
+- A scrolled `Tabulator` table in a `TabPanel` tab is no longer blank after a
+  switch to another tab and back.
+- Assigning `Tabulator.columns` from Python now changes the columns shown.
+
 ## 0.10.1
 
 This release sends the widget code compressed, about a third of its former size,

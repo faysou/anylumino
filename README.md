@@ -449,15 +449,21 @@ deduplication, and JupyterLab testing workflow for theme changes.
 Frontend assets are bundled into the Python package. Runtime notebooks do not
 need CDN access for Lumino, Astryx, or the bundled workflow icons.
 
-The kernel sends the widget code to a page gzip-compressed, 3.2 MB for Astryx
-widgets and 3.5 MB for all of them, and the browser unpacks it with
-`DecompressionStream`, which needs Chrome 80 (or another browser on Chromium 80),
-Firefox 113, Safari 16.4, or later. A browser without it shows a load error in
-the output.
+The kernel sends the widget code and stylesheets to a page gzip-compressed,
+3.2 MB for Astryx widgets and 3.5 MB for all of them, and the browser unpacks
+them with `DecompressionStream`, which needs Chrome 80 (or another browser on
+Chromium 80), Firefox 113, Safari 16.4, or later. A browser without it shows a
+load error in the output.
 
-Saving a notebook with widget state stores those assets once per widget model,
-which makes such files large. Rerun the examples with a kernel instead, or
-execute them with `--ExecutePreprocessor.store_widget_state=False`.
+The built-in widgets of a page share one copy of each stylesheet. CSS that you
+set on one widget's `_css` applies on top of the built-in stylesheet. A widget
+subclass that sets its own `_css` replaces the built-in stylesheet, and each of
+its widgets syncs that CSS.
+
+A notebook saved with widget state holds no built-in code or stylesheet except
+those of `TextWidget`, so its other widgets need a kernel to show. Rerun the
+examples with a kernel, or execute them with
+`--ExecutePreprocessor.store_widget_state=False`.
 
 ## Development
 

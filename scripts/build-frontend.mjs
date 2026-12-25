@@ -22,6 +22,23 @@ async function scopeRootTokensToHost(cssFile) {
   await writeFile(cssFile, css.replaceAll(/:root(?=[\s,{])/g, ":root,:host"));
 }
 
+// The page takes a widget's stylesheet from its bundle, so that no widget model carries it. It is
+// esbuild's CSS for the bundle, or else the stylesheet written next to the source.
+async function bundleStylesheet(entryPoint, outfile) {
+  for (const file of [outfile, entryPoint]) {
+    const css = await readFile(file.replace(/\.js$/, ".css"), "utf8").catch((error) => {
+      if (error.code !== "ENOENT") {
+        throw error;
+      }
+      return null;
+    });
+    if (css !== null) {
+      return css;
+    }
+  }
+  throw new Error(`no stylesheet for ${entryPoint}`);
+}
+
 // The kernel sends this file to the page as it is, so only the compressed code ships.
 // gzip output can differ between machines and Node versions, and the workflows
 // compare the committed files after a rebuild, so a file that already holds this
@@ -39,12 +56,16 @@ async function compressBundle(file, code) {
 
 for (const [entryPoint, outfile, options] of entries) {
   await build({ ...shared, ...options, entryPoints: [entryPoint], outfile });
-  if (outfile.endsWith(".bundle.js")) {
-    const code = await readFile(outfile);
-    await writeFile(outfile.replace(/\.bundle\.js$/, ".loader.js"), loaderSource(outfile, code));
-    await compressBundle(outfile, code);
-  }
   if (outfile.endsWith(".js")) {
     await scopeRootTokensToHost(outfile.replace(/\.js$/, ".css"));
+  }
+  if (outfile.endsWith(".bundle.js")) {
+    const stylesheet = await bundleStylesheet(entryPoint, outfile);
+    const code = Buffer.concat([
+      await readFile(outfile),
+      Buffer.from(`export const anyluminoStylesheet=${JSON.stringify(stylesheet)};\n`),
+    ]);
+    await writeFile(outfile.replace(/\.bundle\.js$/, ".loader.js"), loaderSource(outfile, code, { stylesheet }));
+    await compressBundle(outfile, code);
   }
 }

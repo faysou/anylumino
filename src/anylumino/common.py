@@ -119,15 +119,23 @@ class SharedBundleWidget(anywidget.AnyWidget):
     in an ``anylumino-bundle`` message, so widgets render while cells still run;
     a page that misses that message, such as a reloaded one, requests the bundle.
     In marimo every page requests it.
-    Subclasses set ``_esm`` to the loader and ``_bundle`` to the gzip file of the
-    bundle it loads, which travels compressed.
+    Subclasses set ``_esm`` to the loader, ``_bundle`` to the gzip file of the
+    bundle it loads, which travels compressed, and ``_css`` to the stylesheet
+    that the bundle carries. The loader puts that stylesheet on the page, so the
+    ``_css`` of their models is empty, and CSS set on one widget applies on top
+    of it. A further subclass that sets its own ``_css`` or ``_esm`` syncs
+    ``_css`` as any anywidget does, and so does a widget given its own
+    ``_anywidget_id``.
     """
 
     _bundle: Path | LazyStaticAsset
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        if hasattr(type(self), "_css"):
-            kwargs.setdefault("_anywidget_id", css_id(type(self)))
+        # A caller who names the `<style>` of a widget gets `_css` synced into it, as anywidget does.
+        if hasattr(type(self), "_css") and "_anywidget_id" not in kwargs:
+            kwargs["_anywidget_id"] = css_id(type(self))
+            if _stylesheet_in_bundle(type(self)):
+                kwargs.setdefault("_css", "")
         super().__init__(*args, **kwargs)
         self.on_msg(self._send_bundle)
         # A missing bundle is reported when a page asks for it. marimo drops a message that
@@ -150,6 +158,17 @@ def _in_marimo_notebook() -> bool:
 
 
 @cache
+def _stylesheet_in_bundle(cls: type) -> bool:
+    """Whether the frontend bundle of ``cls`` puts its ``_css`` on the page.
+
+    That holds while ``_esm`` and ``_css`` both come from a class that names the
+    bundle: another frontend would not add the stylesheet, and another
+    stylesheet is not in the bundle.
+    """
+    return all("_bundle" in vars(next(base for base in cls.__mro__ if name in vars(base))) for name in ("_esm", "_css"))
+
+
+@cache
 def css_id(cls: type) -> str:
     """Name the page ``<style>`` that holds the CSS of ``cls``.
 
@@ -158,7 +177,9 @@ def css_id(cls: type) -> str:
     shares a stylesheet would add its own copy. Each copy multiplies the cost
     of every style recalculation of the page: with ten copies of the Astryx
     CSS, a page of typeset math took a second to restyle after each kernel
-    status change. Naming the tag after the CSS content keeps one copy.
+    status change. Naming the tag after the CSS content keeps one copy. A
+    bundle's loader takes the name as the sign that a widget uses the
+    stylesheet of the bundle.
     """
     return f"anylumino-css-{hashlib.sha256(str(cls._css).encode()).hexdigest()[:16]}"
 

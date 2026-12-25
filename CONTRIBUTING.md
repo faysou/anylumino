@@ -15,9 +15,11 @@ types, and the production documentation build. Keep generated frontend bundles
 current by running `npm run build` after frontend changes, and regenerate
 `THIRD_PARTY_LICENSES.md` with `npm run licenses` after frontend dependency
 changes. The build writes the bundles gzip-compressed and rewrites one only when
-its code changes. The pages under `content/docs/api` hold the source of each
-public method, so run `make docs-reference` after a change to the Python package.
-CI verifies the bundles, the license file, and the API pages.
+its code changes. A bundle carries its stylesheet, which the loader puts on the
+page, and the `.css` file beside it stays as the `_css` of its widget classes.
+The pages under `content/docs/api` hold the source of each public method, so run
+`make docs-reference` after a change to the Python package. CI verifies the
+bundles, the license file, and the API pages.
 
 `make test-browser` runs the tests in `tests/browser`, which the default pytest
 run skips. Each one runs a small notebook in a JupyterLab server of its own under
